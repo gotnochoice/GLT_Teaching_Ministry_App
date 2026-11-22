@@ -48,7 +48,7 @@ export default async function AdminCurriculum() {
           </Card>
         ))}
         <Card>
-          <CardHeader><CardTitle className="text-base">Programme assessments (exam & internship)</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="text-base">Written and oral exam</CardTitle></CardHeader>
           <CardContent className="space-y-3">{programme.map((a) => <AssessmentForm key={a.id} a={a} />)}</CardContent>
         </Card>
       </div>

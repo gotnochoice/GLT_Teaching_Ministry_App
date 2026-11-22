@@ -12,11 +12,11 @@ export default async function StudentResults() {
   const p = await getStudentProgress(student.id, student.currentClass);
   const rows = [
     ...p.classes.flatMap((c) => [c.test, c.assignment].filter((x) => !!x).map((x) => ({ group: c.label, ...x! }))),
-    ...[p.exam, p.internship].filter((x) => !!x).map((x) => ({ group: "Programme", ...x! })),
+    ...[p.exam].filter((x) => !!x).map((x) => ({ group: "Programme", ...x! })),
   ];
   return (
     <>
-      <PageHeader title="Results" description={`Weighted: classwork ${p.rules.weightClasswork}% · exam ${p.rules.weightExam}% · internship ${p.rules.weightInternship}%. Pass mark ${p.rules.passMark}%.`} />
+      <PageHeader title="Results" description={`Weighted: classwork ${p.rules.weightClasswork}% · written & oral exam ${p.rules.weightExam}%. Pass mark ${p.rules.passMark}%.`} />
       <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 auto-rows-fr">
         <StatCard icon={Trophy} tone="amber" label="Overall grade" value={p.overall === null ? "—" : `${p.overall}%`} accent />
         <StatCard icon={CheckCircle2} tone="brand" label="Classes passed" value={`${p.classesCompleted}/9`} />

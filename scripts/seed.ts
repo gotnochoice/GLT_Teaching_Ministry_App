@@ -27,8 +27,8 @@ async function main() {
 
   const settings: Record<string, string> = {
     pass_mark: "50", prayers_required: "2", evangelism_required: "2",
-    weight_classwork: "50", weight_exam: "30", weight_internship: "20",
-    min_attendance_pct: "80", internship_hours_required: "20",
+    weight_classwork: "60", weight_exam: "40",
+    min_attendance_pct: "80",
   };
   for (const [k, v] of Object.entries(settings))
     await q("INSERT INTO settings(key,value) VALUES($1,$2) ON CONFLICT DO NOTHING", [k, v]);
@@ -42,7 +42,6 @@ async function main() {
     await q("INSERT INTO assessments(id,course_id,kind,title) VALUES($1,$2,'ASSIGNMENT',$3) ON CONFLICT DO NOTHING", [`assign-${i + 1}`, id, `${CODES[i]} Assignment`]);
   }
   await q("INSERT INTO assessments(id,kind,title,instructions) VALUES('exam','EXAM','Written and Oral Exam','Covers all nine classes. Submit your written paper here; your teacher records one combined score after your oral exam.') ON CONFLICT DO NOTHING");
-  await q("INSERT INTO assessments(id,kind,title,instructions) VALUES('internship','INTERNSHIP','Ministry Internship','Serve in a ministry unit; your supervisor submits your assessment.') ON CONFLICT DO NOTHING");
 
   const user = async (id: string, name: string, email: string, role: string) => {
     await q("INSERT INTO users(id,name,email,role,password_hash) VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING", [id, name, email, role, hash]);

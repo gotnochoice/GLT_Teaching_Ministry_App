@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import { revalidatePath } from "next/cache";
 import { db } from "../db";
-import { assessments, attendance, classSessions, internshipLogs, internships, requirementLogs, results, students } from "../schema";
+import { assessments, attendance, classSessions, requirementLogs, results, students } from "../schema";
 import { requireRole } from "../session";
 import { maybeAdvance } from "../progress";
 import { audit } from "../audit";
@@ -50,7 +50,7 @@ export async function allowRetake(formData: FormData) {
   const [r] = await db.select().from(results).where(eq(results.id, id));
   if (!r) return;
   const [a] = await db.select().from(assessments).where(eq(assessments.id, r.assessmentId));
-  if (!a || a.kind === "INTERNSHIP") return; // internship is re-graded, not retaken
+  if (!a) return;
   await db.delete(results).where(eq(results.id, id));
   await audit(user, "retake.allowed", "result", id, { student: await studentName(r.studentId), assessment: a.title, clearedScore: r.score, max: a.maxScore });
   refresh();
@@ -113,26 +113,3 @@ export async function saveAttendance(formData: FormData) {
   refresh();
 }
 
-export async function reviewInternshipHours(formData: FormData) {
-  const user = await requireRole("TEACHER", "ADMIN");
-  const id = str(formData, "id");
-  const decision = str(formData, "decision");
-  if (decision !== "verified" && decision !== "rejected") return;
-  const [l] = await db.select().from(internshipLogs).where(eq(internshipLogs.id, id));
-  if (!l) return;
-  await db.update(internshipLogs).set({ status: decision, verifiedBy: user.id, verifiedAt: new Date().toISOString() }).where(eq(internshipLogs.id, id));
-  await audit(user, `internship.hours.${decision}`, "internship_log", id, { student: await studentName(l.studentId), hours: l.hours, date: l.activityDate });
-  refresh();
-}
-
-/** Records the supervisor's sign-off (the supervisor is usually outside the portal). */
-export async function signOffInternship(formData: FormData) {
-  const user = await requireRole("TEACHER", "ADMIN");
-  const studentId = str(formData, "studentId");
-  const remarks = str(formData, "remarks") || null;
-  const [p] = await db.select().from(internships).where(eq(internships.studentId, studentId));
-  if (!p) return;
-  await db.update(internships).set({ signedOff: true, signedOffBy: user.id, signedOffAt: new Date().toISOString(), supervisorRemarks: remarks }).where(eq(internships.id, p.id));
-  await audit(user, "internship.signed_off", "internship", p.id, { student: await studentName(studentId), supervisor: p.supervisorName, remarks });
-  refresh();
-}

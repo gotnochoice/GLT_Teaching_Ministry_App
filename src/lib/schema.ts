@@ -1,4 +1,4 @@
-import { pgTable, text, integer, boolean, real, unique } from "drizzle-orm/pg-core";
+import { pgTable, text, integer, boolean, unique } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
 const now = () => text("created_at").default(sql`(now() AT TIME ZONE 'UTC')::text`);
@@ -77,12 +77,12 @@ export const attendance = pgTable(
 
 /**
  * Graded work. TEST + ASSIGNMENT belong to a course (one each per class);
- * EXAM + INTERNSHIP are programme-level (courseId = null).
+ * EXAM is programme-level (courseId = null).
  */
 export const assessments = pgTable("assessments", {
   id: text("id").primaryKey(),
   courseId: text("course_id").references(() => courses.id),
-  kind: text("kind").notNull(), // TEST | ASSIGNMENT | EXAM | INTERNSHIP
+  kind: text("kind").notNull(), // TEST | ASSIGNMENT | EXAM
   title: text("title").notNull(),
   instructions: text("instructions"),
   maxScore: integer("max_score").default(100).notNull(),
@@ -147,32 +147,6 @@ export const applications = pgTable("applications", {
   reviewedBy: text("reviewed_by").references(() => users.id),
   reviewedAt: text("reviewed_at"),
   userId: text("user_id").references(() => users.id),
-  createdAt: now(),
-});
-
-/** One internship placement per student. */
-export const internships = pgTable("internships", {
-  id: text("id").primaryKey(),
-  studentId: text("student_id").notNull().unique().references(() => students.id, { onDelete: "cascade" }),
-  ministryUnit: text("ministry_unit").notNull(),
-  supervisorName: text("supervisor_name").notNull(),
-  supervisorContact: text("supervisor_contact"),
-  startedAt: text("started_at"),
-  signedOff: boolean("signed_off").default(false).notNull(),
-  signedOffBy: text("signed_off_by").references(() => users.id),
-  signedOffAt: text("signed_off_at"),
-  supervisorRemarks: text("supervisor_remarks"),
-});
-
-export const internshipLogs = pgTable("internship_logs", {
-  id: text("id").primaryKey(),
-  studentId: text("student_id").notNull().references(() => students.id, { onDelete: "cascade" }),
-  activityDate: text("activity_date").notNull(),
-  hours: real("hours").notNull(),
-  description: text("description"),
-  status: text("status").default("pending").notNull(), // pending | verified | rejected
-  verifiedBy: text("verified_by").references(() => users.id),
-  verifiedAt: text("verified_at"),
   createdAt: now(),
 });
 

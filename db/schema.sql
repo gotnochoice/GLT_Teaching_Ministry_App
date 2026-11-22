@@ -66,18 +66,6 @@ CREATE TABLE IF NOT EXISTS applications (
   reviewed_by text REFERENCES users(id), reviewed_at text, user_id text REFERENCES users(id),
   created_at text DEFAULT (now() AT TIME ZONE 'UTC')::text
 );
-CREATE TABLE IF NOT EXISTS internships (
-  id text PRIMARY KEY, student_id text NOT NULL UNIQUE REFERENCES students(id) ON DELETE CASCADE,
-  ministry_unit text NOT NULL, supervisor_name text NOT NULL, supervisor_contact text, started_at text,
-  signed_off boolean NOT NULL DEFAULT false, signed_off_by text REFERENCES users(id), signed_off_at text,
-  supervisor_remarks text
-);
-CREATE TABLE IF NOT EXISTS internship_logs (
-  id text PRIMARY KEY, student_id text NOT NULL REFERENCES students(id) ON DELETE CASCADE,
-  activity_date text NOT NULL, hours real NOT NULL, description text, status text NOT NULL DEFAULT 'pending',
-  verified_by text REFERENCES users(id), verified_at text,
-  created_at text DEFAULT (now() AT TIME ZONE 'UTC')::text
-);
 CREATE TABLE IF NOT EXISTS care_requests (
   id text PRIMARY KEY, requester_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   kind text NOT NULL DEFAULT 'CONCERN', subject text NOT NULL, message text NOT NULL,
@@ -180,16 +168,15 @@ UPDATE assessments a SET title = c.code || CASE a.kind WHEN 'TEST' THEN ' Test' 
   WHERE a.course_id = c.id AND c.code IS NOT NULL AND a.kind IN ('TEST', 'ASSIGNMENT')
     AND a.title = 'Class ' || c.number || CASE a.kind WHEN 'TEST' THEN ' Test' ELSE ' Assignment' END;
 INSERT INTO assessments (id, kind, title, instructions) VALUES
-  ('exam', 'EXAM', 'Written and Oral Exam', 'Covers all nine classes. Submit your written paper here; your teacher records one combined score after your oral exam.'),
-  ('internship', 'INTERNSHIP', 'Ministry Internship', 'Serve in a ministry unit; your supervisor submits your assessment.')
+  ('exam', 'EXAM', 'Written and Oral Exam', 'Covers all nine classes. Submit your written paper here; your teacher records one combined score after your oral exam.')
 ON CONFLICT DO NOTHING;
 UPDATE assessments SET title = 'Written and Oral Exam',
   instructions = 'Covers all nine classes. Submit your written paper here; your teacher records one combined score after your oral exam.'
   WHERE id = 'exam' AND title = 'Final Exam' AND instructions = 'Covers all nine classes.';
 INSERT INTO settings (key, value) VALUES
   ('pass_mark','50'), ('prayers_required','2'), ('evangelism_required','2'),
-  ('weight_classwork','50'), ('weight_exam','30'), ('weight_internship','20'),
-  ('min_attendance_pct','80'), ('internship_hours_required','20')
+  ('weight_classwork','60'), ('weight_exam','40'),
+  ('min_attendance_pct','80')
 ON CONFLICT DO NOTHING;
 
 -- Supabase exposes public-schema tables through its REST API. Turn on Row Level Security with NO
@@ -199,7 +186,7 @@ DO $$
 DECLARE t text;
 BEGIN
   FOREACH t IN ARRAY ARRAY['users','courses','cohorts','students','class_sessions','attendance','assessments',
-    'results','requirement_logs','settings','announcements','applications','internships','internship_logs',
+    'results','requirement_logs','settings','announcements','applications',
     'care_requests','care_notes','audit_log','notification_log','matric_counters','password_resets','reset_requests']
   LOOP EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t); END LOOP;
 END $$;

@@ -1,4 +1,4 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { assessments, courses, results } from "@/lib/schema";
 import { requireRole } from "@/lib/session";
@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { GradeForm } from "@/components/staff/grade-form";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Empty, PageHeader } from "@/components/ui/misc";
-import { classLabel, formatDate } from "@/lib/utils";
+import { classLabel, formatDate, TOTAL_CLASSES } from "@/lib/utils";
 
 export default async function TeacherGrading() {
   const user = await requireRole("TEACHER", "ADMIN");
@@ -27,12 +27,25 @@ export default async function TeacherGrading() {
     ? (await db.select({ r: results, a: assessments }).from(results)
         .innerJoin(assessments, eq(assessments.id, results.assessmentId))
         .where(and(inArray(results.studentId, ids), eq(results.status, "graded"))))
-        .filter(({ r, a }) => a.kind !== "INTERNSHIP" && r.score !== null && (r.score / a.maxScore) * 100 < rules.passMark)
+        .filter(({ r, a }) => r.score !== null && (r.score / a.maxScore) * 100 < rules.passMark)
     : [];
-  const [internship] = await db.select().from(assessments).where(eq(assessments.kind, "INTERNSHIP"));
-  const active = mine.filter((m) => m.student.status === "active");
-  const intern = internship
-    ? await Promise.all(active.map(async (m) => ({ m, p: await getStudentProgress(m.student.id, m.student.currentClass) })))
+  // Written and oral exam: usually sat in person, so the teacher records ONE combined score here for anyone who has
+  // reached the last class (works whether or not a written paper was also submitted in the app).
+  const [exam] = await db.select().from(assessments).where(eq(assessments.kind, "EXAM"));
+  const examCandidates = exam
+    ? await Promise.all(
+        mine.filter((m) => m.student.status === "active" && m.student.currentClass >= TOTAL_CLASSES)
+          .map(async (m) => ({ m, p: await getStudentProgress(m.student.id, m.student.currentClass) }))
+      )
+    : [];
+  const examReady = examCandidates.filter(({ p }) => p.classesCompleted === TOTAL_CLASSES || p.exam?.status === "graded");
+  // Recently graded class work, so a mistyped score can be corrected (the change is recorded in the audit log).
+  const recent = ids.length
+    ? await db.select({ r: results, a: assessments, c: courses }).from(results)
+        .innerJoin(assessments, eq(assessments.id, results.assessmentId))
+        .leftJoin(courses, eq(courses.id, assessments.courseId))
+        .where(and(inArray(results.studentId, ids), eq(results.status, "graded")))
+        .orderBy(desc(results.gradedAt)).limit(30)
     : [];
 
   return (
@@ -64,24 +77,35 @@ export default async function TeacherGrading() {
           </CardContent></Card>
         </>
       )}
-      {internship && intern.length > 0 && (
+      {exam && (
         <>
-          <h2 className="mb-3 mt-10 text-lg font-semibold">Internship assessment</h2>
-          <Card><CardContent className="divide-y p-0">
-            {intern.map(({ m, p }) => (
-              <div key={m.student.id} className="space-y-2 px-5 py-4">
-                <p className="text-sm font-medium">{m.user.name} <span className="font-normal text-gray-500">{p.internship?.status === "graded" ? `· graded ${p.internship.pct}%` : "· not graded"}</span></p>
-                <GradeForm assessmentId={internship.id} studentId={m.student.id} max={internship.maxScore} defaultScore={p.internship?.score} defaultFeedback={p.internship?.feedback} />
-              </div>
-            ))}
-          </CardContent></Card>
+          <h2 className="mb-1 mt-10 text-lg font-semibold">Written &amp; oral exam</h2>
+          <p className="mb-3 text-sm text-gray-500">For students who have finished all {TOTAL_CLASSES} classes. Enter one combined score out of {exam.maxScore} after the written paper and the oral.</p>
+          {examReady.length === 0 ? <Empty>No student has finished all {TOTAL_CLASSES} classes yet.</Empty> : (
+            <Card><CardContent className="divide-y p-0">
+              {examReady.map(({ m, p }) => (
+                <div key={m.student.id} className="space-y-2 px-5 py-4">
+                  <p className="text-sm font-medium">{m.user.name} <span className="font-normal text-gray-500">{p.exam?.status === "graded" ? `· scored ${p.exam.score}/${exam.maxScore}` : p.exam?.status === "submitted" ? "· written paper submitted" : "· not scored yet"}</span></p>
+                  <GradeForm assessmentId={exam.id} studentId={m.student.id} max={exam.maxScore} defaultScore={p.exam?.score} defaultFeedback={p.exam?.feedback} />
+                </div>
+              ))}
+            </CardContent></Card>
+          )}
         </>
       )}
-      <ExamNote />
+      {recent.length > 0 && (
+        <details className="mt-10 rounded-xl border border-gray-200 bg-white">
+          <summary className="cursor-pointer px-5 py-4 text-sm font-semibold text-gray-900">Correct a score you already entered ({recent.length} most recent)</summary>
+          <div className="divide-y border-t">
+            {recent.map(({ r, a, c }) => (
+              <div key={r.id} className="space-y-2 px-5 py-4">
+                <p className="text-sm font-medium">{byId.get(r.studentId)?.user.name} <span className="font-normal text-gray-500">· {a.title}{c ? ` (${classLabel(c)})` : ""} · now {r.score}/{a.maxScore}</span></p>
+                <GradeForm assessmentId={a.id} studentId={r.studentId} max={a.maxScore} defaultScore={r.score} defaultFeedback={r.feedback} />
+              </div>
+            ))}
+          </div>
+        </details>
+      )}
     </>
   );
-}
-
-function ExamNote() {
-  return <p className="mt-8 text-xs text-gray-400">Exam submissions appear in the queue above once a student has passed all nine classes.</p>;
 }

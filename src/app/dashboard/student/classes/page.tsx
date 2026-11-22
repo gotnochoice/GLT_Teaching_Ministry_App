@@ -80,12 +80,6 @@ export default async function StudentClasses() {
             <CardContent><AssessmentBlock item={p.exam} canSubmit={!readOnly && student.currentClass >= 9 && p.classes[8]?.complete} /></CardContent>
           </Card>
         )}
-        {p.internship && (
-          <Card>
-            <CardHeader><CardTitle className="text-base">Internship</CardTitle><CardDescription>Graded by your teacher/supervisor.</CardDescription></CardHeader>
-            <CardContent><AssessmentBlock item={p.internship} canSubmit={false} /></CardContent>
-          </Card>
-        )}
       </div>
     </>
   );

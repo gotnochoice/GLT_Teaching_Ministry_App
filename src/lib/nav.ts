@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, BookOpen, ClipboardList, Calendar, Users, GraduationCap,
-  HandHeart, Megaphone, Settings, Layers, CheckSquare, UserCircle, Briefcase, Heart, Inbox, History, KeyRound, type LucideIcon,
+  HandHeart, Megaphone, Settings, Layers, CheckSquare, UserCircle, Heart, Inbox, History, KeyRound, type LucideIcon,
 } from "lucide-react";
 import type { Role } from "./utils";
 
@@ -11,7 +11,6 @@ export const NAV: Record<Role, NavItem[]> = {
     { href: "/dashboard/student", label: "Overview", icon: LayoutDashboard },
     { href: "/dashboard/student/classes", label: "My Classes", icon: BookOpen },
     { href: "/dashboard/student/requirements", label: "Prayer & Evangelism", icon: HandHeart },
-    { href: "/dashboard/student/internship", label: "Internship", icon: Briefcase },
     { href: "/dashboard/student/results", label: "Results", icon: ClipboardList },
     { href: "/dashboard/student/schedule", label: "Schedule & Attendance", icon: Calendar },
     { href: "/dashboard/student/care", label: "Pastoral Care", icon: Heart },
@@ -22,7 +21,6 @@ export const NAV: Record<Role, NavItem[]> = {
     { href: "/dashboard/teacher/sessions", label: "Sessions & Attendance", icon: Calendar },
     { href: "/dashboard/teacher/grading", label: "Grading", icon: CheckSquare },
     { href: "/dashboard/teacher/requirements", label: "Verify Requirements", icon: HandHeart },
-    { href: "/dashboard/teacher/internships", label: "Internships", icon: Briefcase },
   ],
   ADMIN: [
     { href: "/dashboard/admin", label: "Overview", icon: LayoutDashboard },
@@ -33,7 +31,6 @@ export const NAV: Record<Role, NavItem[]> = {
     { href: "/dashboard/admin/sessions", label: "Sessions & Attendance", icon: Calendar },
     { href: "/dashboard/admin/grading", label: "Grading", icon: CheckSquare },
     { href: "/dashboard/admin/requirements", label: "Verify Requirements", icon: HandHeart },
-    { href: "/dashboard/admin/internships", label: "Internships", icon: Briefcase },
     { href: "/dashboard/admin/curriculum", label: "Curriculum & Tests", icon: BookOpen },
     { href: "/dashboard/admin/graduation", label: "Graduation", icon: GraduationCap },
     { href: "/dashboard/admin/announcements", label: "Announcements", icon: Megaphone },

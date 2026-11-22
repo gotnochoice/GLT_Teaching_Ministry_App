@@ -39,7 +39,6 @@ export const ASSESSMENT_LABEL: Record<string, string> = {
   TEST: "Test",
   ASSIGNMENT: "Assignment",
   EXAM: "Written & Oral Exam",
-  INTERNSHIP: "Internship",
 };
 
 export const REQUIREMENT_LABEL: Record<string, string> = {

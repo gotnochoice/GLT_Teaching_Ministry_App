@@ -114,15 +114,15 @@ export async function updateAssessment(formData: FormData) {
   refresh();
 }
 
-const SETTING_KEYS = ["pass_mark", "prayers_required", "evangelism_required", "weight_classwork", "weight_exam", "weight_internship", "min_attendance_pct", "internship_hours_required"];
+const SETTING_KEYS = ["pass_mark", "prayers_required", "evangelism_required", "weight_classwork", "weight_exam", "min_attendance_pct"];
 
 export async function saveSettings(formData: FormData) {
   const admin = await requireRole("ADMIN");
   const rules = await getRules();
   const before: Record<string, number> = {
     pass_mark: rules.passMark, prayers_required: rules.prayersRequired, evangelism_required: rules.evangelismRequired,
-    weight_classwork: rules.weightClasswork, weight_exam: rules.weightExam, weight_internship: rules.weightInternship,
-    min_attendance_pct: rules.minAttendancePct, internship_hours_required: rules.internshipHoursRequired,
+    weight_classwork: rules.weightClasswork, weight_exam: rules.weightExam,
+    min_attendance_pct: rules.minAttendancePct,
   };
   const changed: Record<string, { from: number; to: number }> = {};
   for (const key of SETTING_KEYS) {

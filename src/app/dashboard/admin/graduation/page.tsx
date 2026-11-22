@@ -16,7 +16,7 @@ export default async function AdminGraduation() {
   const done = items.filter((i) => i.student.status === "graduated");
   return (
     <>
-      <PageHeader title="Graduation" description="A student graduates only when all 9 classes, the exam and internship are passed and the required prayers and evangelism are verified." />
+      <PageHeader title="Graduation" description="A student graduates only when all 9 classes, the written and oral exam is passed and the required prayers and evangelism are verified." />
       <h2 className="mb-2 text-lg font-semibold">Ready to graduate ({ready.length})</h2>
       {ready.length === 0 ? <Empty>No one is eligible yet.</Empty> : (
         <Card className="mb-8"><CardContent className="divide-y p-0">

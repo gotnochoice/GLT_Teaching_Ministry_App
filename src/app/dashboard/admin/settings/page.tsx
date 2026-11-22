@@ -13,14 +13,12 @@ export default async function AdminSettings() {
   const r = await getRules();
   const office = await getOfficeWhatsapp();
   const fields: [string, string, number, string][] = [
-    ["pass_mark", "Pass mark (%)", r.passMark, "Minimum score for a test, assignment, exam or internship to count as passed."],
+    ["pass_mark", "Pass mark (%)", r.passMark, "Minimum score for a test, assignment or the exam to count as passed."],
     ["prayers_required", "Prayers required", r.prayersRequired, "Verified entries needed (ungraded)."],
     ["evangelism_required", "Evangelism required", r.evangelismRequired, "Verified entries needed (ungraded)."],
     ["weight_classwork", "Weight: tests & assignments (%)", r.weightClasswork, "Share of the overall grade."],
     ["weight_exam", "Weight: written & oral exam (%)", r.weightExam, ""],
-    ["weight_internship", "Weight: internship (%)", r.weightInternship, ""],
     ["min_attendance_pct", "Minimum attendance (%)", r.minAttendancePct, "Required to graduate. Excused sessions don't count against a student. 0 turns this off."],
-    ["internship_hours_required", "Internship hours required", r.internshipHoursRequired, "Verified hours needed before graduation. 0 turns this off."],
   ];
   return (
     <>

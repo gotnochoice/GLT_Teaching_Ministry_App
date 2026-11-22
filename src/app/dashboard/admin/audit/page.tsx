@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Empty, PageHeader } from "@/components/ui/misc";
 
-const ENTITIES = ["result", "student", "attendance", "class_session", "requirement_log", "internship", "internship_log", "application", "user", "settings", "assessment", "course", "cohort", "care_request", "announcement"];
+const ENTITIES = ["result", "student", "attendance", "class_session", "requirement_log", "application", "user", "settings", "assessment", "course", "cohort", "care_request", "announcement"];
 
 function describe(detail: string | null) {
   if (!detail) return "";

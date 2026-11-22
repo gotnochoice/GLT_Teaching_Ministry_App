@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import { revalidatePath } from "next/cache";
 import { db } from "../db";
-import { assessments, attendance, careRequests, classSessions, courses, internshipLogs, internships, requirementLogs, results, students } from "../schema";
+import { assessments, attendance, careRequests, classSessions, courses, requirementLogs, results, students } from "../schema";
 import { requireRole } from "../session";
 import { audit } from "../audit";
 import { getStudentProgress } from "../progress";
@@ -28,8 +28,6 @@ export async function submitAssessment(formData: FormData) {
   if (a.courseId) {
     const [c] = await db.select().from(courses).where(eq(courses.id, a.courseId));
     if (!c || c.number > s.currentClass) return; // only classes you have reached
-  } else if (a.kind === "INTERNSHIP") {
-    return; // assessed by staff, not self-submitted
   } else if (a.kind === "EXAM") {
     const p = await getStudentProgress(s.id, s.currentClass);
     if (p.classesCompleted < TOTAL_CLASSES) return; // exam opens after all 9 classes
@@ -62,31 +60,6 @@ export async function requestMakeup(formData: FormData) {
   await db.insert(attendance).values({ id: randomUUID(), sessionId, studentId: s.id, status: "makeup_pending" })
     .onConflictDoUpdate({ target: [attendance.sessionId, attendance.studentId], set: { status: "makeup_pending" } });
   await audit(user, "attendance.makeup_requested", "class_session", sessionId, { student: user.name });
-  refresh();
-}
-
-export async function saveInternshipDetails(formData: FormData) {
-  const { user, s } = await myStudent();
-  const unit = str(formData, "ministryUnit");
-  const supervisor = str(formData, "supervisorName");
-  if (!unit || !supervisor) return;
-  const [existing] = await db.select().from(internships).where(eq(internships.studentId, s.id));
-  if (existing?.signedOff) return; // locked after sign-off
-  const v = { ministryUnit: unit, supervisorName: supervisor, supervisorContact: str(formData, "supervisorContact") || null, startedAt: str(formData, "startedAt") || null };
-  if (existing) await db.update(internships).set(v).where(eq(internships.id, existing.id));
-  else await db.insert(internships).values({ id: randomUUID(), studentId: s.id, ...v });
-  await audit(user, "internship.details_saved", "internship", existing?.id ?? null, { student: user.name, ...v });
-  refresh();
-}
-
-export async function logInternshipHours(formData: FormData) {
-  const { s } = await myStudent();
-  const hours = Number(formData.get("hours"));
-  const date = str(formData, "activityDate") || todayISO();
-  if (!(hours > 0 && hours <= 24) || date > todayISO()) return;
-  const [p] = await db.select().from(internships).where(eq(internships.studentId, s.id));
-  if (!p || p.signedOff) return; // need a placement first; closed after sign-off
-  await db.insert(internshipLogs).values({ id: randomUUID(), studentId: s.id, activityDate: date, hours, description: str(formData, "description") || null });
   refresh();
 }
 

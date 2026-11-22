@@ -1,6 +1,6 @@
 import { and, eq, gte, inArray, lte } from "drizzle-orm";
 import { db } from "./db";
-import { assessments, classSessions, cohorts, courses, requirementLogs, results, students, users, attendance, internshipLogs } from "./schema";
+import { assessments, classSessions, cohorts, courses, requirementLogs, results, students, users, attendance } from "./schema";
 import { notify } from "./notify";
 import { APP_NAME, classLabel } from "./utils";
 
@@ -52,11 +52,10 @@ export async function runReminders(): Promise<Counts> {
     if (!mine.length) continue;
     const grade = (await db.select().from(results).where(and(inArray(results.studentId, mine), eq(results.status, "submitted")))).filter((r) => (r.submittedAt ?? "") < cutoff).length;
     const logs = (await db.select().from(requirementLogs).where(and(inArray(requirementLogs.studentId, mine), eq(requirementLogs.status, "pending")))).filter((r) => iso(r.createdAt) < cutoff).length;
-    const hours = (await db.select().from(internshipLogs).where(and(inArray(internshipLogs.studentId, mine), eq(internshipLogs.status, "pending")))).filter((r) => iso(r.createdAt) < cutoff).length;
     const makeups = (await db.select().from(attendance).where(and(inArray(attendance.studentId, mine), eq(attendance.status, "makeup_pending")))).length;
-    if (grade + logs + hours + makeups === 0) continue;
+    if (grade + logs + makeups === 0) continue;
     const r = await notify(toRecipient(u), `digest:${u.id}:${dayISO(0)}`, `${APP_NAME}: waiting for you`,
-      `Hello ${u.name.split(" ")[0]}, waiting on you: ${grade} submission(s) to grade, ${logs} prayer/evangelism entries, ${hours} internship hour log(s), ${makeups} make-up request(s).`);
+      `Hello ${u.name.split(" ")[0]}, waiting on you: ${grade} submission(s) to grade, ${logs} prayer/evangelism entries, ${makeups} make-up request(s).`);
     if (sent(r)) out.teacherDigests++;
   }
   return out;
