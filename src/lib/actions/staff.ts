@@ -8,6 +8,7 @@ import { requireRole } from "../session";
 import { maybeAdvance } from "../progress";
 import { audit } from "../audit";
 import { studentName } from "../queries";
+import { assertCanManageCohort, assertCanManageSession, assertCanManageStudent, isHttpUrl, studentsInCohort } from "../guards";
 
 /** Actions shared by TEACHER and ADMIN. */
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -17,10 +18,13 @@ export async function gradeResult(formData: FormData) {
   const user = await requireRole("TEACHER", "ADMIN");
   const assessmentId = str(formData, "assessmentId");
   const studentId = str(formData, "studentId");
-  const score = Number(formData.get("score"));
-  const feedback = str(formData, "feedback") || null;
+  await assertCanManageStudent(user, studentId);
+  const rawScore = str(formData, "score");
+  const score = Number(rawScore);
+  const feedback = str(formData, "feedback").slice(0, 2000) || null;
   const [a] = await db.select().from(assessments).where(eq(assessments.id, assessmentId));
-  if (!a || Number.isNaN(score) || score < 0 || score > a.maxScore) return;
+  // A blank box is "not graded yet", never a silent zero; scores are whole numbers within the maximum.
+  if (!a || rawScore === "" || !Number.isInteger(score) || score < 0 || score > a.maxScore) return;
 
   const [existing] = await db.select().from(results)
     .where(and(eq(results.assessmentId, assessmentId), eq(results.studentId, studentId)));
@@ -49,6 +53,7 @@ export async function allowRetake(formData: FormData) {
   const id = str(formData, "id");
   const [r] = await db.select().from(results).where(eq(results.id, id));
   if (!r) return;
+  await assertCanManageStudent(user, r.studentId);
   const [a] = await db.select().from(assessments).where(eq(assessments.id, r.assessmentId));
   if (!a) return;
   await db.delete(results).where(eq(results.id, id));
@@ -63,6 +68,7 @@ export async function reviewLog(formData: FormData) {
   if (decision !== "verified" && decision !== "rejected") return;
   const [l] = await db.select().from(requirementLogs).where(eq(requirementLogs.id, id));
   if (!l) return;
+  await assertCanManageStudent(user, l.studentId);
   await db.update(requirementLogs).set({ status: decision, verifiedBy: user.id, verifiedAt: new Date().toISOString() }).where(eq(requirementLogs.id, id));
   await audit(user, `requirement.${decision}`, "requirement_log", id, { student: await studentName(l.studentId), kind: l.kind, date: l.activityDate });
   refresh();
@@ -71,13 +77,18 @@ export async function reviewLog(formData: FormData) {
 export async function createSession(formData: FormData) {
   const user = await requireRole("TEACHER", "ADMIN");
   const date = str(formData, "date");
-  if (!date) return;
+  const cohortId = str(formData, "cohortId");
+  const mode = str(formData, "mode") || "in-person";
+  const meetingLink = str(formData, "meetingLink");
+  const recordingUrl = str(formData, "recordingUrl");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !["in-person", "online", "hybrid"].includes(mode)) return;
+  if ((meetingLink && !isHttpUrl(meetingLink)) || (recordingUrl && !isHttpUrl(recordingUrl))) return;
+  await assertCanManageCohort(user, cohortId);
   const id = randomUUID();
   await db.insert(classSessions).values({
-    id, courseId: str(formData, "courseId"), cohortId: str(formData, "cohortId"), date,
-    mode: str(formData, "mode") || "in-person",
-    meetingLink: str(formData, "meetingLink") || null, topic: str(formData, "topic") || null,
-    recordingUrl: str(formData, "recordingUrl") || null,
+    id, courseId: str(formData, "courseId"), cohortId, date, mode,
+    meetingLink: meetingLink || null, topic: str(formData, "topic").slice(0, 200) || null,
+    recordingUrl: recordingUrl || null,
   });
   await audit(user, "session.created", "class_session", id, { date });
   refresh();
@@ -87,7 +98,8 @@ export async function setRecording(formData: FormData) {
   const user = await requireRole("TEACHER", "ADMIN");
   const id = str(formData, "sessionId");
   const url = str(formData, "recordingUrl");
-  if (url && !/^https?:\/\//i.test(url)) return;
+  if (url && !isHttpUrl(url)) return;
+  await assertCanManageSession(user, id);
   await db.update(classSessions).set({ recordingUrl: url || null }).where(eq(classSessions.id, id));
   await audit(user, "session.recording", "class_session", id, { url: url || null });
   refresh();
@@ -98,13 +110,16 @@ const STAFF_ATTENDANCE = ["present", "absent", "excused", "makeup", "makeup_pend
 export async function saveAttendance(formData: FormData) {
   const user = await requireRole("TEACHER", "ADMIN");
   const sessionId = str(formData, "sessionId");
+  const cohortId = await assertCanManageSession(user, sessionId);
+  const posted = [...formData.keys()].filter((k) => k.startsWith("att_")).map((k) => k.slice(4));
+  const allowed = await studentsInCohort(cohortId, posted); // ignore rows for students outside this session's cohort
   const before = new Map((await db.select().from(attendance).where(eq(attendance.sessionId, sessionId))).map((r) => [r.studentId, r.status]));
   const changes: { student: string; from: string | null; to: string }[] = [];
   for (const [key, value] of formData.entries()) {
     if (!key.startsWith("att_")) continue;
     const studentId = key.slice(4);
     const status = String(value);
-    if (!STAFF_ATTENDANCE.includes(status)) continue;
+    if (!allowed.has(studentId) || !STAFF_ATTENDANCE.includes(status)) continue; // "" = not marked yet
     if (before.get(studentId) !== status) changes.push({ student: await studentName(studentId), from: before.get(studentId) ?? null, to: status });
     await db.insert(attendance).values({ id: randomUUID(), sessionId, studentId, status })
       .onConflictDoUpdate({ target: [attendance.sessionId, attendance.studentId], set: { status } });

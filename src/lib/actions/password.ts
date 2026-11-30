@@ -8,7 +8,7 @@ import { resetRequests, users, passwordResets } from "../schema";
 import { requireRole } from "../session";
 import { audit } from "../audit";
 import { notify, providerStatus } from "../notify";
-import { createResetToken, findValidReset, resetUrl } from "../password-reset";
+import { claimReset, createResetToken, resetUrl } from "../password-reset";
 import { APP_NAME } from "../utils";
 
 export type ForgotState = { ok?: boolean };
@@ -75,9 +75,9 @@ export async function resetPassword(_prev: ResetState, formData: FormData): Prom
   const next = String(formData.get("next") ?? "");
   const confirm = String(formData.get("confirm") ?? "");
   if (next.length < 8) return { error: "Your new password must be at least 8 characters." };
-  if (next.length > 200) return { error: "That password is too long." };
+  if (next.length > 72) return { error: "That password is too long (72 characters at most)." };
   if (next !== confirm) return { error: "The two passwords do not match." };
-  const reset = await findValidReset(token);
+  const reset = await claimReset(token);
   if (!reset) return { error: "This link has expired or was already used. Please ask for a new one." };
 
   const now = new Date().toISOString();

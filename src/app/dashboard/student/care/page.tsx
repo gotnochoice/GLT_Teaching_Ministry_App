@@ -28,7 +28,7 @@ export default async function StudentCare() {
         <CardContent>
           <form action={submitCare} className="space-y-3">
             <div className="space-y-1.5"><Label htmlFor="kind">What is this?</Label>
-              <select id="kind" name="kind" className="flex h-10 w-full rounded-md border border-gray-300 bg-white px-3 text-sm">{Object.entries(KIND).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
+              <select id="kind" name="kind" className="flex h-10 w-full field px-3 text-sm">{Object.entries(KIND).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
             <div className="space-y-1.5"><Label htmlFor="subject">Subject</Label><Input id="subject" name="subject" required maxLength={200} /></div>
             <div className="space-y-1.5"><Label htmlFor="message">Message</Label><Textarea id="message" name="message" rows={5} required maxLength={5000} /></div>
             <Button type="submit">Send to the pastors</Button>

@@ -14,10 +14,10 @@ function AssessmentForm({ a }: { a: typeof A.$inferSelect }) {
   return (
     <form action={updateAssessment} className="grid gap-2 rounded-lg border border-gray-200 p-3 sm:grid-cols-2">
       <input type="hidden" name="id" value={a.id} />
-      <div><label className="text-xs text-gray-500">{a.kind}</label><Input name="title" defaultValue={a.title} className="h-9" required /></div>
+      <div><label className="text-xs text-gray-500">{a.kind}</label><Input name="title" defaultValue={a.title} className="h-10" required /></div>
       <div className="grid grid-cols-2 gap-2">
-        <div><label className="text-xs text-gray-500">Due date</label><Input name="dueDate" type="date" defaultValue={a.dueDate ?? ""} className="h-9" /></div>
-        <div><label className="text-xs text-gray-500">Max score</label><Input name="maxScore" type="number" min={1} defaultValue={a.maxScore} className="h-9" required /></div>
+        <div><label className="text-xs text-gray-500">Due date</label><Input name="dueDate" type="date" defaultValue={a.dueDate ?? ""} className="h-10" /></div>
+        <div><label className="text-xs text-gray-500">Max score</label><Input name="maxScore" type="number" min={1} defaultValue={a.maxScore} className="h-10" required /></div>
       </div>
       <div className="sm:col-span-2"><label className="text-xs text-gray-500">Instructions / questions</label><Textarea name="instructions" rows={2} defaultValue={a.instructions ?? ""} /></div>
       <div className="sm:col-span-2"><Button size="sm" type="submit">Save</Button></div>

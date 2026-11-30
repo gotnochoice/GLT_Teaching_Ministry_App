@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 
-const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME ?? "GLT Life Foundation Bible School";
+const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME ?? "GLT Ife Foundation Bible School";
 
 export function LoginForm({ expired }: { expired: boolean }) {
   const [email, setEmail] = useState("");
@@ -26,7 +26,7 @@ export function LoginForm({ expired }: { expired: boolean }) {
       // "CredentialsSignin" = the details did not match. Anything else is a server/database problem.
       setError(
         result.error === "CredentialsSignin"
-          ? "Wrong email, phone number, or password. Try again."
+          ? "Wrong email, phone number, or password. After 5 wrong tries, sign-in pauses for 15 minutes."
           : "We could not sign you in because of a problem on our side (not your password). Please try again shortly or tell the church office."
       );
       setLoading(false);
@@ -54,11 +54,11 @@ export function LoginForm({ expired }: { expired: boolean }) {
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-1.5">
                 <Label htmlFor="email">Email or phone number</Label>
-                <Input id="email" type="text" value={email} onChange={(e) => setEmail(e.target.value)} required />
+                <Input id="email" type="text" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="password">Password</Label>
-                <PasswordInput id="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+                <PasswordInput id="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
               </div>
               {error && <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>}
               <Button type="submit" className="w-full" disabled={loading}>{loading ? "Logging in..." : "Sign in"}</Button>

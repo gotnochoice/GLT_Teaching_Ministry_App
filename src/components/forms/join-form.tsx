@@ -28,7 +28,7 @@ export function JoinForm() {
       <div className="space-y-1.5"><Label htmlFor="location">City / GLT branch you attend</Label><Input id="location" name="location" maxLength={100} /></div>
       <div className="space-y-1.5">
         <Label htmlFor="preferredMode">How will you attend?</Label>
-        <select id="preferredMode" name="preferredMode" className="flex h-10 w-full rounded-md border border-gray-300 bg-white px-3 text-sm"><option value="in-person">In person (Sundays)</option><option value="online">Online</option></select>
+        <select id="preferredMode" name="preferredMode" className="flex h-10 w-full field px-3 text-sm"><option value="in-person">In person (Sundays)</option><option value="online">Online</option></select>
       </div>
       <div className="space-y-1.5"><Label htmlFor="message">Anything we should know? (optional)</Label><Textarea id="message" name="message" rows={3} maxLength={1000} /></div>
       {state.error && <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">{state.error}</p>}

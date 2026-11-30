@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Empty, PageHeader } from "@/components/ui/misc";
 import { classLabel, formatDate, todayISO } from "@/lib/utils";
 
-const sel = "flex h-10 w-full rounded-md border border-gray-300 bg-white px-3 text-sm";
+const sel = "flex h-10 w-full field px-3 text-sm";
 
 export default async function TeacherSessions() {
   const user = await requireRole("TEACHER", "ADMIN");
@@ -35,7 +35,7 @@ export default async function TeacherSessions() {
               <div className="space-y-1.5"><Label>Cohort</Label><select name="cohortId" className={sel} required>{myCohorts.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
               <div className="space-y-1.5"><Label>Class</Label><select name="courseId" className={sel} required>{allCourses.map((c) => <option key={c.id} value={c.id}>{classLabel(c)}: {c.title}</option>)}</select></div>
               <div className="space-y-1.5"><Label>Date</Label><Input type="date" name="date" defaultValue={todayISO()} required /></div>
-              <div className="space-y-1.5"><Label>Mode</Label><select name="mode" className={sel}><option value="in-person">In person</option><option value="online">Online</option></select></div>
+              <div className="space-y-1.5"><Label>Mode</Label><select name="mode" className={sel}><option value="in-person">In person</option><option value="online">Online</option><option value="hybrid">Both (in person and online)</option></select></div>
               <div className="space-y-1.5"><Label>Meeting link (online)</Label><Input name="meetingLink" placeholder="https://" /></div>
               <div className="space-y-1.5"><Label>Topic (optional)</Label><Input name="topic" /></div>
               <div className="space-y-1.5"><Label>Recording link (add later if not ready)</Label><Input name="recordingUrl" placeholder="https://" /></div>
@@ -49,11 +49,11 @@ export default async function TeacherSessions() {
           const roster = mine.filter((m) => m.student.cohortId === s.cohortId && m.student.status === "active");
           return (
             <Card key={s.id}>
-              <CardHeader><CardTitle className="text-base">{formatDate(s.date)} · {classLabel(c)}: {c.title} <span className="text-sm font-normal text-gray-500">({s.mode})</span></CardTitle></CardHeader>
+              <CardHeader><CardTitle className="text-base">{formatDate(s.date)} · {classLabel(c)}: {c.title} <span className="text-sm font-normal text-gray-500">({s.mode === "in-person" ? "In person" : s.mode === "online" ? "Online" : "In person and online"})</span></CardTitle></CardHeader>
               <CardContent>
                 <form action={setRecording} className="mb-4 flex flex-wrap items-center gap-2">
                   <input type="hidden" name="sessionId" value={s.id} />
-                  <Input name="recordingUrl" defaultValue={s.recordingUrl ?? ""} placeholder="Recording link (lets absent students make up this class)" className="h-9 max-w-md" />
+                  <Input name="recordingUrl" defaultValue={s.recordingUrl ?? ""} placeholder="Recording link (lets absent students make up this class)" className="h-10 max-w-md" />
                   <Button size="sm" variant="outline" type="submit">Save recording link</Button>
                 </form>
                 {roster.length === 0 ? <p className="text-sm text-gray-500">No active students in this cohort.</p> : (
@@ -61,9 +61,9 @@ export default async function TeacherSessions() {
                     <input type="hidden" name="sessionId" value={s.id} />
                     {roster.map((m) => (
                       <div key={m.student.id} className="flex items-center gap-3 text-sm">
-                        <span className="w-48 truncate font-medium">{m.user.name}</span>
-                        <select name={`att_${m.student.id}`} defaultValue={attKey.get(`${s.id}:${m.student.id}`) ?? "present"} className="h-9 rounded-md border border-gray-300 bg-white px-2 text-sm">
-                          <option value="present">Present</option><option value="absent">Absent</option><option value="excused">Excused</option><option value="makeup">Made up (recording, approved)</option><option value="makeup_pending">Make-up requested</option>
+                        <label htmlFor={`att_${s.id}_${m.student.id}`} className="w-48 truncate font-medium">{m.user.name}</label>
+                        <select id={`att_${s.id}_${m.student.id}`} name={`att_${m.student.id}`} defaultValue={attKey.get(`${s.id}:${m.student.id}`) ?? ""} className="h-10 field px-2 text-sm">
+                          <option value="">Not marked</option><option value="present">Present</option><option value="absent">Absent</option><option value="excused">Excused</option><option value="makeup">Made up (recording, approved)</option><option value="makeup_pending">Make-up requested</option>
                         </select>
                       </div>
                     ))}

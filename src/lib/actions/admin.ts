@@ -11,6 +11,7 @@ import { audit } from "../audit";
 import { studentName } from "../queries";
 import { todayISO } from "../utils";
 import { nextMatricNo } from "../matric";
+import { phoneInUse } from "../phone-use";
 import { isWhatsAppGroupLink, toE164 } from "../phone";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -22,21 +23,24 @@ export async function createUser(formData: FormData) {
   const name = str(formData, "name");
   const email = str(formData, "email").toLowerCase();
   const password = str(formData, "password");
-  if (!["STUDENT", "TEACHER", "ADMIN"].includes(role) || !name || !email || password.length < 8) return;
+  if (!["STUDENT", "TEACHER", "ADMIN"].includes(role) || !name || !email || password.length < 8 || password.length > 72) return;
   const [dupe] = await db.select({ id: users.id }).from(users).where(eq(users.email, email));
   if (dupe) return;
   const id = randomUUID();
-  await db.insert(users).values({
-    id, name, email, role,
-    phone: str(formData, "phone").replace(/[\s\-().]/g, "") || null,
-    passwordHash: await bcrypt.hash(password, 10),
-    mustChangePassword: true, // the temporary password must be replaced at first login
+  if (await phoneInUse(str(formData, "phone").replace(/[\s\-().]/g, ""))) return; // a phone number belongs to one account
+  const passwordHash = await bcrypt.hash(password, 10);
+  const matricNo = await db.transaction(async (tx) => {
+    await tx.insert(users).values({
+      id, name, email, role,
+      phone: str(formData, "phone").replace(/[\s\-().]/g, "") || null,
+      passwordHash,
+      mustChangePassword: true, // the temporary password must be replaced at first login
+    });
+    if (role !== "STUDENT") return undefined;
+    const no = await nextMatricNo(new Date(), tx);
+    await tx.insert(students).values({ id: randomUUID(), userId: id, cohortId: str(formData, "cohortId") || null, currentClass: 1, enrolledAt: todayISO(), matricNo: no });
+    return no;
   });
-  let matricNo: string | undefined;
-  if (role === "STUDENT") {
-    matricNo = await nextMatricNo();
-    await db.insert(students).values({ id: randomUUID(), userId: id, cohortId: str(formData, "cohortId") || null, currentClass: 1, enrolledAt: todayISO(), matricNo });
-  }
   await audit(admin, "user.created", "user", id, { name, role, ...(matricNo ? { matricNo } : {}) });
   refresh();
 }
@@ -45,6 +49,8 @@ export async function setPastor(formData: FormData) {
   const admin = await requireRole("ADMIN");
   const id = str(formData, "id");
   const value = str(formData, "value") === "true";
+  // Admins can't read care requests; giving yourself pastor access would get around that.
+  if (id === admin.id && value) return;
   const [u] = await db.select().from(users).where(eq(users.id, id));
   if (!u || u.role === "STUDENT") return; // pastors are staff
   await db.update(users).set({ isPastor: value }).where(eq(users.id, id));
@@ -59,6 +65,7 @@ export async function updateStudent(formData: FormData) {
   const currentClass = Number(str(formData, "currentClass"));
   if (!["active", "paused", "withdrawn"].includes(status) || !(currentClass >= 1 && currentClass <= 9)) return;
   const [before] = await db.select().from(students).where(eq(students.id, id));
+  if (!before || before.status === "graduated") return; // graduation is final; it isn't undone from this form
   const cohortId = str(formData, "cohortId") || null;
   await db.update(students).set({ status, currentClass, cohortId }).where(eq(students.id, id));
   await audit(admin, "student.updated", "student", id, {
@@ -126,7 +133,9 @@ export async function saveSettings(formData: FormData) {
   };
   const changed: Record<string, { from: number; to: number }> = {};
   for (const key of SETTING_KEYS) {
-    const value = Number(str(formData, key));
+    const raw = str(formData, key);
+    if (raw === "") continue; // a blank box keeps the current value instead of saving 0
+    const value = Number(raw);
     if (Number.isNaN(value) || value < 0 || (key.endsWith("_pct") || key === "pass_mark") && value > 100) continue;
     await db.insert(settings).values({ key, value: String(value) }).onConflictDoUpdate({ target: settings.key, set: { value: String(value) } });
     if (before[key] !== value) changed[key] = { from: before[key], to: value };

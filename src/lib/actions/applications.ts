@@ -11,6 +11,7 @@ import { audit } from "../audit";
 import { notify } from "../notify";
 import { APP_NAME, todayISO } from "../utils";
 import { nextMatricNo } from "../matric";
+import { phoneInUse } from "../phone-use";
 
 export type JoinState = { ok?: boolean; error?: string };
 
@@ -52,7 +53,7 @@ export async function submitApplication(_prev: JoinState, formData: FormData): P
 const ALPHABET = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no look-alike characters
 const tempPassword = () => Array.from({ length: 10 }, () => ALPHABET[randomInt(ALPHABET.length)]).join("");
 
-export type ApproveState = { ok?: boolean; error?: string; matricNo?: string; name?: string; email?: string; phone?: string | null; password?: string; emailed?: string };
+export type ApproveState = { ok?: boolean; error?: string; phoneNote?: string; matricNo?: string; name?: string; email?: string; phone?: string | null; password?: string; emailed?: string };
 
 export async function approveApplication(_prev: ApproveState, formData: FormData): Promise<ApproveState> {
   const admin = await requireRole("ADMIN");
@@ -65,13 +66,37 @@ export async function approveApplication(_prev: ApproveState, formData: FormData
 
   const password = tempPassword();
   const userId = randomUUID();
-  await db.insert(users).values({
-    id: userId, name: app.name, email: app.email, phone: app.phone, role: "STUDENT",
-    passwordHash: await bcrypt.hash(password, 10), mustChangePassword: true,
-  });
-  const matricNo = await nextMatricNo();
-  await db.insert(students).values({ id: randomUUID(), userId, cohortId, currentClass: 1, enrolledAt: todayISO(), matricNo });
-  await db.update(applications).set({ status: "approved", reviewedBy: admin.id, reviewedAt: new Date().toISOString(), userId }).where(eq(applications.id, id));
+  const passwordHash = await bcrypt.hash(password, 10);
+  // The applicant typed this number themselves: only keep it if it does not already belong to another account.
+  const phoneTaken = await phoneInUse(app.phone);
+  const phone = phoneTaken ? null : app.phone;
+  // One transaction: the account, the student record and the approval all happen, or none of them do
+  // (no half-made accounts, no lost matric numbers, and a double click cannot approve twice).
+  let matricNo: string;
+  try {
+    matricNo = await db.transaction(async (tx) => {
+      // 1) Claim the request first. A second click (or a second admin) blocks here until this one finishes, then
+      //    finds it is no longer pending and stops, so nobody can approve the same request twice.
+      //    (Do NOT set user_id yet: it is a foreign key to users, and that user does not exist until step 2.)
+      const claimed = await tx.update(applications)
+        .set({ status: "approved", reviewedBy: admin.id, reviewedAt: new Date().toISOString() })
+        .where(and(eq(applications.id, id), eq(applications.status, "pending"))).returning({ id: applications.id });
+      if (!claimed.length) throw new Error("already-handled");
+      // 2) Create the account and the student record (with the next matric number).
+      await tx.insert(users).values({
+        id: userId, name: app.name, email: app.email, phone, role: "STUDENT", passwordHash, mustChangePassword: true,
+      });
+      const no = await nextMatricNo(new Date(), tx);
+      await tx.insert(students).values({ id: randomUUID(), userId, cohortId, currentClass: 1, enrolledAt: todayISO(), matricNo: no });
+      // 3) Now that the user exists, link the request to it.
+      await tx.update(applications).set({ userId }).where(eq(applications.id, id));
+      return no;
+    });
+  } catch (e) {
+    if (e instanceof Error && e.message === "already-handled") return { error: "This request was already handled." };
+    console.error("approveApplication failed (nothing was saved):", e); // keep the real cause in the server logs
+    return { error: "Could not create the account. Nothing was saved; please try again." };
+  }
   await audit(admin, "application.approved", "application", id, { name: app.name, cohortId, matricNo });
 
   const site = process.env.NEXT_PUBLIC_SITE_URL ?? "";
@@ -83,7 +108,7 @@ export async function approveApplication(_prev: ApproveState, formData: FormData
   );
   // No revalidatePath here on purpose: re-rendering would drop this request from the pending list and
   // unmount the form that shows the one-time password. The admin dismisses the panel ("Done"), which refreshes.
-  return { ok: true, matricNo, name: app.name, email: app.email, phone: app.phone, password, emailed: sent.email };
+  return { ok: true, matricNo, name: app.name, email: app.email, phone, password, emailed: sent.email, phoneNote: phoneTaken ? "The phone number on the request already belongs to another account, so it was not saved for this student. Ask them for their own number." : undefined };
 }
 
 export async function rejectApplication(formData: FormData) {

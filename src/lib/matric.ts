@@ -12,9 +12,10 @@ export function matricPeriod(d: Date = new Date()): string {
  * students enrolled at the same moment can never receive the same number. The sequence restarts at 001
  * each month. (The unique index on students.matric_no is a second safety net.)
  */
-export async function nextMatricNo(d: Date = new Date()): Promise<string> {
+/** Pass a transaction as `exec` so the number is only used if the whole enrolment succeeds. */
+export async function nextMatricNo(d: Date = new Date(), exec: Pick<typeof db, "execute"> = db): Promise<string> {
   const period = matricPeriod(d);
-  const res = await db.execute(sql`
+  const res = await exec.execute(sql`
     INSERT INTO matric_counters AS c (period, last) VALUES (${period}, 1)
     ON CONFLICT (period) DO UPDATE SET last = c.last + 1
     RETURNING c.last AS last`);

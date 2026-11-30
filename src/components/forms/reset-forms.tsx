@@ -44,7 +44,7 @@ export function ResetForm({ token }: { token: string }) {
         <CheckCircle2 className="mx-auto mb-2 h-8 w-8 text-green-600" />
         <p className="font-semibold text-gray-900">Password changed</p>
         <p className="mt-1 text-sm text-gray-600">You can now sign in with your new password.</p>
-        <Link href="/login" className="mt-4 inline-block"><Button>Go to sign in</Button></Link>
+        <Button asChild className="mt-4"><Link href="/login">Go to sign in</Link></Button>
       </div>
     );
   }
