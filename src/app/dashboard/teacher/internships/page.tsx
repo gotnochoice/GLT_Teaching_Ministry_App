@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Empty, PageHeader, ProgressBar } from "@/components/ui/misc";
 import { formatDate } from "@/lib/utils";
+import { ConfirmButton } from "@/components/ui/confirm-button";
 
 export default async function TeacherInternships() {
   const user = await requireRole("TEACHER", "ADMIN");
@@ -50,8 +51,8 @@ export default async function TeacherInternships() {
                   ) : (
                     <form action={signOffInternship} className="flex flex-wrap items-end gap-2">
                       <input type="hidden" name="studentId" value={m.student.id} />
-                      <div className="min-w-56 flex-1"><label className="text-xs text-gray-500">Supervisor&apos;s remarks (confirm you have their sign-off)</label><Input name="remarks" className="h-9" /></div>
-                      <Button size="sm" type="submit">Record supervisor sign-off</Button>
+                      <div className="min-w-56 flex-1"><label className="text-xs text-gray-500">Supervisor&apos;s remarks (confirm you have their sign-off)</label><Input name="remarks" className="h-10" /></div>
+                      <ConfirmButton size="sm" title="Record the supervisor's sign-off?" message="Only do this once the supervisor has confirmed the internship is complete. It counts towards graduation." confirmLabel="Record sign-off">Record supervisor sign-off</ConfirmButton>
                     </form>
                   )}
                 </CardContent>

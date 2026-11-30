@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/ui/misc";
 import { formatDate } from "@/lib/utils";
 
-const sel = "flex h-10 w-full rounded-md border border-gray-300 bg-white px-3 text-sm";
+const sel = "flex h-10 w-full field px-3 text-sm";
 
 export default async function AdminCohorts() {
   await requireRole("ADMIN");
@@ -21,7 +21,7 @@ export default async function AdminCohorts() {
   for (const s of await db.select().from(students)) if (s.cohortId && s.status === "active") counts.set(s.cohortId, (counts.get(s.cohortId) ?? 0) + 1);
   return (
     <>
-      <PageHeader title="Cohorts" description="A cohort is a group that goes through the nine classes together. Students leave a cohort by graduating." action={<a href="#add" className="inline-flex h-9 items-center rounded-md bg-brand px-3 text-sm font-medium text-white lg:hidden">+ Add</a>} />
+      <PageHeader title="Cohorts" description="A cohort is a group that goes through the nine classes together. Students leave a cohort by graduating." action={<a href="#add" className="btn-primary inline-flex h-10 items-center rounded-[0.625rem] px-3 text-sm font-medium lg:hidden">+ Add</a>} />
       <div className="flex flex-col">
       <Card id="add" className="order-2 mt-8 scroll-mt-20 lg:order-1 lg:mt-0 mb-8">
         <CardHeader><CardTitle className="text-base">New cohort</CardTitle></CardHeader>
@@ -48,7 +48,7 @@ export default async function AdminCohorts() {
            </div>
            <form action={setCohortGroup} className="flex flex-wrap items-center gap-2">
              <input type="hidden" name="id" value={c.id} />
-             <Input name="whatsappGroupUrl" defaultValue={c.whatsappGroupUrl ?? ""} placeholder="WhatsApp group invite link (https://chat.whatsapp.com/…)" className="h-9 max-w-lg" />
+             <Input name="whatsappGroupUrl" defaultValue={c.whatsappGroupUrl ?? ""} placeholder="WhatsApp group invite link (https://chat.whatsapp.com/…)" className="h-10 max-w-lg" />
              <Button size="sm" variant="outline" type="submit">Save group link</Button>
            </form>
           </div>

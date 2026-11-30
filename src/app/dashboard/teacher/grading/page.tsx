@@ -5,11 +5,11 @@ import { requireRole } from "@/lib/session";
 import { listScopedStudents } from "@/lib/queries";
 import { getRules, getStudentProgress } from "@/lib/progress";
 import { allowRetake } from "@/lib/actions/staff";
-import { Button } from "@/components/ui/button";
 import { GradeForm } from "@/components/staff/grade-form";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Empty, PageHeader } from "@/components/ui/misc";
 import { formatDate } from "@/lib/utils";
+import { ConfirmButton } from "@/components/ui/confirm-button";
 
 export default async function TeacherGrading() {
   const user = await requireRole("TEACHER", "ADMIN");
@@ -58,7 +58,7 @@ export default async function TeacherGrading() {
             {failed.map(({ r, a }) => (
               <div key={r.id} className="flex flex-wrap items-center gap-3 px-5 py-3 text-sm">
                 <span className="flex-1"><b>{byId.get(r.studentId)?.user.name}</b> · {a.title} · {r.score}/{a.maxScore}</span>
-                <form action={allowRetake}><input type="hidden" name="id" value={r.id} /><Button size="sm" variant="outline" type="submit">Allow retake</Button></form>
+                <form action={allowRetake}><input type="hidden" name="id" value={r.id} /><ConfirmButton size="sm" variant="outline" title="Allow a retake?" message={`${byId.get(r.studentId)?.user.name ?? "The student"}'s score of ${r.score}/${a.maxScore} for ${a.title} is cleared so they can submit again. The cleared score stays in the audit log.`} confirmLabel="Clear score and allow retake">Allow retake</ConfirmButton></form>
               </div>
             ))}
           </CardContent></Card>

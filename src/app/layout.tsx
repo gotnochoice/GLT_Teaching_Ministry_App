@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Sora } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
 import { APP_NAME } from "@/lib/utils";
 
-const inter = Inter({ subsets: ["latin"] });
+// Sora: the shared GLT typeface (also used by GLT Ife Records).
+const sora = Sora({ subsets: ["latin"], variable: "--font-sora", display: "swap" });
 
 export const metadata: Metadata = {
   title: APP_NAME,
@@ -13,8 +14,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className="h-full antialiased">
-      <body className={`${inter.className} min-h-full bg-gray-50`}>
+    <html lang="en" className={`${sora.variable} h-full antialiased`}>
+      <body className="min-h-full bg-background font-sans text-ink">
         <Providers>{children}</Providers>
       </body>
     </html>

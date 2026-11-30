@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Empty, PageHeader } from "@/components/ui/misc";
 import { formatDate, todayISO } from "@/lib/utils";
 
-const sel = "flex h-10 w-full rounded-md border border-gray-300 bg-white px-3 text-sm";
+const sel = "flex h-10 w-full field px-3 text-sm";
 
 export default async function TeacherSessions() {
   const user = await requireRole("TEACHER", "ADMIN");
@@ -53,7 +53,7 @@ export default async function TeacherSessions() {
               <CardContent>
                 <form action={setRecording} className="mb-4 flex flex-wrap items-center gap-2">
                   <input type="hidden" name="sessionId" value={s.id} />
-                  <Input name="recordingUrl" defaultValue={s.recordingUrl ?? ""} placeholder="Recording link (lets absent students make up this class)" className="h-9 max-w-md" />
+                  <Input name="recordingUrl" defaultValue={s.recordingUrl ?? ""} placeholder="Recording link (lets absent students make up this class)" className="h-10 max-w-md" />
                   <Button size="sm" variant="outline" type="submit">Save recording link</Button>
                 </form>
                 {roster.length === 0 ? <p className="text-sm text-gray-500">No active students in this cohort.</p> : (
@@ -62,7 +62,7 @@ export default async function TeacherSessions() {
                     {roster.map((m) => (
                       <div key={m.student.id} className="flex items-center gap-3 text-sm">
                         <label htmlFor={`att_${s.id}_${m.student.id}`} className="w-48 truncate font-medium">{m.user.name}</label>
-                        <select id={`att_${s.id}_${m.student.id}`} name={`att_${m.student.id}`} defaultValue={attKey.get(`${s.id}:${m.student.id}`) ?? ""} className="h-10 rounded-md border border-gray-300 bg-white px-2 text-sm">
+                        <select id={`att_${s.id}_${m.student.id}`} name={`att_${m.student.id}`} defaultValue={attKey.get(`${s.id}:${m.student.id}`) ?? ""} className="h-10 field px-2 text-sm">
                           <option value="">Not marked</option><option value="present">Present</option><option value="absent">Absent</option><option value="excused">Excused</option><option value="makeup">Made up (recording, approved)</option><option value="makeup_pending">Make-up requested</option>
                         </select>
                       </div>

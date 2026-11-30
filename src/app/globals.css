@@ -1,8 +1,16 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Shared GLT design system (same tokens as GLT Ife Records, so both apps look like one family). */
+  --background: #fbfcfb;
+  --foreground: #0e1510;
+  --surface: #ffffff;
+  --surface-2: #f6f8f6;
+  --brand-tint: #f2f9ef;
+  --muted: #56655d;
+  --line: #e3eae2;
+  --field-line: #d5ddd4;
+  --shadow: 14 21 16;
 }
 
 @theme inline {
@@ -11,18 +19,81 @@
   /* GLT brand: matched to glt.church (bright green header, mint highlight, near-black green, cream) */
   --color-brand: #238021;
   --color-brand-dark: #1a6319;
+  --color-brand-deep: #134d12;
   --color-brand-light: #b8e5a5;
+  --color-brand-tint: var(--brand-tint);
   --color-accent: #238021;
   --color-accent-dark: #1a6319;
   --color-ink: #0e1510;
   --color-cream: #f6f5f0;
-  --font-display: var(--font-anton), "Arial Narrow", sans-serif;
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-field-line: var(--field-line);
+  --font-sans: var(--font-sora), system-ui, sans-serif;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
+  font-family: var(--font-sans);
 }
+
+/* Sora headings read best slightly tighter. */
+h1, h2, h3 { letter-spacing: -0.025em; text-wrap: balance; }
+
+@layer components {
+  /* Buttons: gradient fill + gradient outline (same as GLT Ife Records). */
+  .btn-primary {
+    color: #fff;
+    background:
+      linear-gradient(180deg, #2f9c2c 0%, #1f7a1d 100%) padding-box,
+      linear-gradient(180deg, #7fd27a 0%, #1f7a1d 45%, #0f4a0e 100%) border-box;
+    border: 1px solid transparent;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), 0 1px 2px rgb(14 21 16 / 0.18), 0 2px 6px rgb(35 128 33 / 0.18);
+    text-shadow: 0 1px 0 rgb(0 0 0 / 0.12);
+  }
+  .btn-primary:hover:not(:disabled) { filter: brightness(1.06); }
+  .btn-secondary {
+    color: var(--color-ink);
+    background:
+      linear-gradient(180deg, var(--surface) 0%, var(--surface-2) 100%) padding-box,
+      linear-gradient(180deg, var(--line) 0%, var(--field-line) 100%) border-box;
+    border: 1px solid transparent;
+    box-shadow: 0 1px 2px rgb(var(--shadow) / 0.08);
+  }
+  .btn-secondary:hover:not(:disabled) {
+    background:
+      linear-gradient(180deg, var(--surface) 0%, var(--brand-tint) 100%) padding-box,
+      linear-gradient(180deg, var(--color-brand-light) 0%, var(--color-brand) 100%) border-box;
+  }
+  .btn-danger {
+    color: #fff;
+    background:
+      linear-gradient(180deg, #dc2626 0%, #b91c1c 100%) padding-box,
+      linear-gradient(180deg, #f87171 0%, #b91c1c 45%, #7f1d1d 100%) border-box;
+    border: 1px solid transparent;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 1px 2px rgb(14 21 16 / 0.18);
+  }
+  .btn-danger:hover:not(:disabled) { filter: brightness(1.06); }
+
+  /* Text fields, selects and text areas. */
+  .field {
+    width: 100%;
+    border-radius: 0.625rem;
+    border: 1px solid var(--field-line);
+    background: var(--surface);
+    color: var(--color-ink);
+    box-shadow: 0 1px 1px rgb(14 21 16 / 0.04);
+    transition: border-color 120ms ease, box-shadow 120ms ease;
+  }
+  .field::placeholder { color: var(--muted); opacity: 0.75; }
+  .field:focus, .field:focus-visible { outline: none; border-color: var(--color-brand); box-shadow: 0 0 0 3px rgb(35 128 33 / 0.18); }
+}
+
+/* Native selects across the app pick up the field look. */
+select.field { padding-right: 2rem; }
 
 @media print {
   .print\:hidden { display: none !important; }

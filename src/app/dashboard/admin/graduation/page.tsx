@@ -3,9 +3,9 @@ import { listStudents } from "@/lib/queries";
 import { getStudentProgress } from "@/lib/progress";
 import { graduateStudent } from "@/lib/actions/admin";
 import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Empty, PageHeader, StatusBadge } from "@/components/ui/misc";
 import { formatDate } from "@/lib/utils";
+import { ConfirmButton } from "@/components/ui/confirm-button";
 
 export default async function AdminGraduation() {
   await requireRole("ADMIN");
@@ -23,7 +23,7 @@ export default async function AdminGraduation() {
           {ready.map(({ student, user, p }) => (
             <div key={student.id} className="flex flex-wrap items-center gap-3 px-5 py-3 text-sm">
               <span className="flex-1 font-medium">{user.name} <span className="font-mono text-xs font-normal text-gray-400">{student.matricNo}</span></span><span className="text-gray-500">Overall {p.overall}%</span>
-              <form action={graduateStudent}><input type="hidden" name="id" value={student.id} /><Button size="sm" variant="orange" type="submit">Graduate</Button></form>
+              <form action={graduateStudent}><input type="hidden" name="id" value={student.id} /><ConfirmButton size="sm" title={`Graduate ${user.name}?`} message="They move to the alumni list and their record is marked graduated. This is not undone from the Students page." confirmLabel="Graduate">Graduate</ConfirmButton></form>
             </div>
           ))}
         </CardContent></Card>

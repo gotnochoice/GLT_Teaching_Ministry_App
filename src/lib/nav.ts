@@ -4,7 +4,8 @@ import {
 } from "lucide-react";
 import type { Role } from "./utils";
 
-export type NavItem = { href: string; label: string; icon: LucideIcon };
+/** `group` starts a labelled section in the sidebar (used for the longer admin menu). */
+export type NavItem = { href: string; label: string; icon: LucideIcon; group?: string };
 
 export const NAV: Record<Role, NavItem[]> = {
   STUDENT: [
@@ -21,22 +22,22 @@ export const NAV: Record<Role, NavItem[]> = {
     { href: "/dashboard/teacher/students", label: "Students", icon: Users },
     { href: "/dashboard/teacher/sessions", label: "Sessions & Attendance", icon: Calendar },
     { href: "/dashboard/teacher/grading", label: "Grading", icon: CheckSquare },
-    { href: "/dashboard/teacher/requirements", label: "Verify Requirements", icon: HandHeart },
+    { href: "/dashboard/teacher/requirements", label: "Prayer & Evangelism", icon: HandHeart },
     { href: "/dashboard/teacher/internships", label: "Internships", icon: Briefcase },
   ],
   ADMIN: [
     { href: "/dashboard/admin", label: "Overview", icon: LayoutDashboard },
-    { href: "/dashboard/admin/applications", label: "Join Requests", icon: Inbox },
+    { href: "/dashboard/admin/applications", label: "Join Requests", icon: Inbox, group: "People" },
     { href: "/dashboard/admin/students", label: "Students", icon: Users },
     { href: "/dashboard/admin/people", label: "Teachers & Admins", icon: UserCircle },
     { href: "/dashboard/admin/cohorts", label: "Cohorts", icon: Layers },
-    { href: "/dashboard/admin/sessions", label: "Sessions & Attendance", icon: Calendar },
+    { href: "/dashboard/admin/sessions", label: "Sessions & Attendance", icon: Calendar, group: "Teaching" },
     { href: "/dashboard/admin/grading", label: "Grading", icon: CheckSquare },
-    { href: "/dashboard/admin/requirements", label: "Verify Requirements", icon: HandHeart },
+    { href: "/dashboard/admin/requirements", label: "Prayer & Evangelism", icon: HandHeart },
     { href: "/dashboard/admin/internships", label: "Internships", icon: Briefcase },
     { href: "/dashboard/admin/curriculum", label: "Curriculum & Tests", icon: BookOpen },
     { href: "/dashboard/admin/graduation", label: "Graduation", icon: GraduationCap },
-    { href: "/dashboard/admin/announcements", label: "Announcements", icon: Megaphone },
+    { href: "/dashboard/admin/announcements", label: "Announcements", icon: Megaphone, group: "Running the school" },
     { href: "/dashboard/admin/password-resets", label: "Password Resets", icon: KeyRound },
     { href: "/dashboard/admin/audit", label: "Audit Log", icon: History },
     { href: "/dashboard/admin/settings", label: "Settings", icon: Settings },
