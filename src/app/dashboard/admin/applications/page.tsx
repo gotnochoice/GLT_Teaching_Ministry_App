@@ -5,11 +5,11 @@ import { requireRole } from "@/lib/session";
 import { rejectApplication } from "@/lib/actions/applications";
 import { ApproveForm } from "@/components/forms/approve-form";
 import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Empty, PageHeader } from "@/components/ui/misc";
 import { WaLink } from "@/components/ui/wa-link";
 import { formatDate } from "@/lib/utils";
+import { ConfirmButton } from "@/components/ui/confirm-button";
 
 export default async function AdminApplications() {
   await requireRole("ADMIN");
@@ -32,7 +32,7 @@ export default async function AdminApplications() {
               {a.message && <p className="rounded bg-gray-50 p-2 text-gray-700">{a.message}</p>}
               <div className="flex flex-wrap items-start gap-4">
                 <ApproveForm id={a.id} cohorts={active.map((c) => ({ id: c.id, name: c.name }))} />
-                <form action={rejectApplication}><input type="hidden" name="id" value={a.id} /><Button size="sm" variant="outline" type="submit">Reject</Button></form>
+                <form action={rejectApplication}><input type="hidden" name="id" value={a.id} /><ConfirmButton size="sm" variant="outline" danger title={`Reject ${a.name}'s request?`} message="No account is created. If they should join later, they will need to apply again." confirmLabel="Reject request">Reject</ConfirmButton></form>
               </div>
             </CardContent></Card>
           ))}

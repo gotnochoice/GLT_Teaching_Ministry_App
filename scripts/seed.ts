@@ -1,4 +1,5 @@
 import { Pool } from "pg";
+import { pgSsl } from "../src/lib/db-ssl";
 import bcrypt from "bcryptjs";
 import { randomUUID as uid } from "crypto";
 import { DDL } from "./schema-sql";
@@ -19,8 +20,11 @@ const CLASSES: [string, string][] = [
 async function main() {
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error("DATABASE_URL is not set");
-  const local = /localhost|127\.0\.0\.1/.test(url);
-  const pool = new Pool({ connectionString: url, ssl: local ? false : { rejectUnauthorized: false } });
+  // Demo data with known logins must never land in the live database by accident.
+  const local = pgSsl(url) === false;
+  if (!local && process.env.ALLOW_SEED !== "1") throw new Error("Refusing to seed a remote database. Set ALLOW_SEED=1 if you really mean it.");
+  if (!local && !process.env.SEED_PASSWORD) throw new Error("Set SEED_PASSWORD when seeding a remote database (no default password).");
+  const pool = new Pool({ connectionString: url, ssl: pgSsl(url) });
   const q = (sql: string, p: unknown[] = []) => pool.query(sql, p);
   const hash = await bcrypt.hash(process.env.SEED_PASSWORD ?? "password123", 10);
 

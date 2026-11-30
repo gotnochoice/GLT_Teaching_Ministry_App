@@ -1,16 +1,17 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
 import Image from "next/image";
 import { LogOut, Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { NAV, PASTOR_NAV } from "@/lib/nav";
-import { APP_NAME, APP_SHORT_NAME, cn, dashboardPath, type Role } from "@/lib/utils";
+import { APP_NAME, APP_SHORT_NAME, dashboardPath, type Role } from "@/lib/utils";
+import { NavLinks } from "./nav-links";
+
+const ROLE_LABEL: Record<Role, string> = { STUDENT: "Student", TEACHER: "Teacher", ADMIN: "Admin" };
 
 export function Navbar({ user }: { user?: { name: string; role: Role; isPastor?: boolean } }) {
-  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   useEffect(() => {
     const openMenu = () => setOpen(true);
@@ -29,8 +30,8 @@ export function Navbar({ user }: { user?: { name: string; role: Role; isPastor?:
 
   return (
     <>
-      <nav className="sticky top-0 z-50 border-b border-gray-200 bg-white print:hidden">
-        <div className="flex h-14 w-full items-center justify-between px-6">
+      <nav className="sticky top-0 z-50 border-b border-line border-t-[3px] border-t-brand bg-surface/95 backdrop-blur print:hidden">
+        <div className="flex h-14 w-full items-center justify-between px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-1 sm:gap-2">
             {user && (
               <button
@@ -55,7 +56,7 @@ export function Navbar({ user }: { user?: { name: string; role: Role; isPastor?:
                     {firstName.charAt(0).toUpperCase()}
                   </div>
                   <span className="text-sm font-semibold text-gray-800">{firstName}</span>
-                  <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-semibold uppercase text-gray-500">{user.role.toLowerCase()}</span>
+                  <span className="rounded-full bg-brand-tint px-2 py-0.5 text-[11px] font-semibold text-brand-deep">{ROLE_LABEL[user.role]}</span>
                 </div>
                 <div className="mx-1 h-5 w-px bg-gray-200" />
                 <Link href="/account" className="rounded-lg px-3 py-1.5 text-sm font-medium text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-900">Account</Link>
@@ -71,7 +72,7 @@ export function Navbar({ user }: { user?: { name: string; role: Role; isPastor?:
               </Link>
             </>
           ) : (
-            <Link href="/login"><Button variant="ghost" size="sm">Log in</Button></Link>
+            <Button asChild variant="ghost" size="sm"><Link href="/login">Log in</Link></Button>
           )}
         </div>
       </nav>
@@ -83,28 +84,14 @@ export function Navbar({ user }: { user?: { name: string; role: Role; isPastor?:
             <div className="flex items-center justify-between border-b border-gray-100 px-4 py-4">
               <div>
                 <p className="text-sm font-semibold text-gray-900">{user.name}</p>
-                <p className="text-xs capitalize text-gray-400">{user.role.toLowerCase()}</p>
+                <p className="text-xs text-muted">{ROLE_LABEL[user.role]}</p>
               </div>
               <button className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100" onClick={() => setOpen(false)} aria-label="Close menu">
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <nav className="flex-1 overflow-y-auto p-3">
-              <div className="flex flex-col gap-0.5">
-                {nav.map(({ href, label, icon: Icon }) => (
-                  <Link
-                    key={href}
-                    href={href}
-                    onClick={() => setOpen(false)}
-                    className={cn(
-                      "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
-                      pathname === href ? "bg-brand text-white" : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
-                    )}
-                  >
-                    <Icon className="h-4 w-4 shrink-0" /> {label}
-                  </Link>
-                ))}
-              </div>
+            <nav aria-label="Main" className="flex-1 overflow-y-auto p-3">
+              <NavLinks items={nav} onNavigate={() => setOpen(false)} />
             </nav>
             <div className="border-t border-gray-100 p-3">
               <Link href="/account" onClick={() => setOpen(false)} className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-100">Account &amp; notifications</Link>

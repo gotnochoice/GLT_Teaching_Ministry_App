@@ -36,7 +36,7 @@ export function DashboardCharts({ data, cohorts, selected }: { data: AdminChartD
           aria-label="Filter charts by cohort"
           value={selected ?? ""}
           onChange={(e) => router.push(e.target.value ? `?cohort=${encodeURIComponent(e.target.value)}` : "?")}
-          className="h-9 rounded-md border border-gray-300 bg-white px-2 text-sm"
+          className="h-10 field px-2 text-sm"
         >
           <option value="">All cohorts</option>
           {cohorts.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}

@@ -29,7 +29,7 @@ export default async function AdminAudit({ searchParams }: { searchParams: Promi
       <PageHeader title="Audit log" description="Who changed what, and when. Entries cannot be edited or deleted (enforced by the database). Grade changes show the old and new score." />
       <form className="mb-4 flex flex-wrap gap-2">
         <Input name="q" defaultValue={q ?? ""} placeholder="Search person, action or student…" className="max-w-xs" />
-        <select name="entity" defaultValue={entity ?? ""} className="h-10 rounded-md border border-gray-300 bg-white px-2 text-sm"><option value="">All types</option>{ENTITIES.map((e) => <option key={e} value={e}>{e}</option>)}</select>
+        <select name="entity" defaultValue={entity ?? ""} className="h-10 field px-2 text-sm"><option value="">All types</option>{ENTITIES.map((e) => <option key={e} value={e}>{e}</option>)}</select>
         <Button type="submit" variant="outline">Filter</Button>
       </form>
       {rows.length === 0 ? <Empty>No matching entries.</Empty> : (

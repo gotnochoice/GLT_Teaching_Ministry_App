@@ -16,7 +16,7 @@ export default async function AdminAnnouncements() {
   const list = await db.select().from(announcements).orderBy(desc(announcements.createdAt));
   return (
     <>
-      <PageHeader title="Announcements" description="Shown on every student's dashboard." action={<a href="#add" className="inline-flex h-9 items-center rounded-md bg-brand px-3 text-sm font-medium text-white lg:hidden">+ Add</a>} />
+      <PageHeader title="Announcements" description="Shown on every student's dashboard." action={<a href="#add" className="btn-primary inline-flex h-10 items-center rounded-[0.625rem] px-3 text-sm font-medium lg:hidden">+ Add</a>} />
       <div className="flex flex-col">
       <Card id="add" className="order-2 mt-8 scroll-mt-20 lg:order-1 lg:mt-0 mb-8"><CardHeader><CardTitle className="text-base">New announcement</CardTitle></CardHeader><CardContent>
         <form action={createAnnouncement} className="space-y-3">

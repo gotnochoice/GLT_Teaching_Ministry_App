@@ -1,6 +1,7 @@
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import * as schema from "./schema";
+import { pgSsl } from "./db-ssl";
 
 type DrizzleDb = ReturnType<typeof drizzle<typeof schema>>;
 const globalForDb = globalThis as unknown as { _db: DrizzleDb | undefined };
@@ -8,10 +9,9 @@ const globalForDb = globalThis as unknown as { _db: DrizzleDb | undefined };
 function getDb(): DrizzleDb {
   if (globalForDb._db) return globalForDb._db;
   const url = process.env.DATABASE_URL;
-  const local = !url || /localhost|127\.0\.0\.1/.test(url);
   const pool = new Pool({
     connectionString: url,
-    ssl: local ? false : { rejectUnauthorized: false },
+    ssl: pgSsl(url),
     max: 5,
   });
   globalForDb._db = drizzle(pool, { schema });

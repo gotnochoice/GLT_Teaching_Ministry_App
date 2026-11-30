@@ -1,4 +1,4 @@
-import { pgTable, text, integer, boolean, real, unique } from "drizzle-orm/pg-core";
+import { pgTable, text, integer, boolean, real, unique, timestamp, index } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
 const now = () => text("created_at").default(sql`(now() AT TIME ZONE 'UTC')::text`);
@@ -235,3 +235,11 @@ export const resetRequests = pgTable("reset_requests", {
   handledAt: text("handled_at"),
   createdAt: now(),
 });
+
+/** Failed sign-ins, used to slow down password guessing (per account and per network address). */
+export const loginAttempts = pgTable("login_attempts", {
+  id: text("id").primaryKey(),
+  identifier: text("identifier").notNull(), // the email or phone typed, normalised
+  ip: text("ip"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [index("login_attempts_identifier_idx").on(t.identifier, t.createdAt), index("login_attempts_ip_idx").on(t.ip, t.createdAt)]);

@@ -112,6 +112,14 @@ CREATE TABLE IF NOT EXISTS reset_requests (
   created_at text DEFAULT (now() AT TIME ZONE 'UTC')::text
 );
 
+-- Failed sign-ins (slows down password guessing). Rows older than a day are removed by the app.
+CREATE TABLE IF NOT EXISTS login_attempts (
+  id text PRIMARY KEY, identifier text NOT NULL, ip text,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS login_attempts_identifier_idx ON login_attempts (identifier, created_at);
+CREATE INDEX IF NOT EXISTS login_attempts_ip_idx ON login_attempts (ip, created_at);
+
 -- The audit log can never be edited or deleted, even by the app.
 CREATE OR REPLACE FUNCTION audit_log_immutable() RETURNS trigger AS $$
 BEGIN RAISE EXCEPTION 'audit_log is append-only'; END; $$ LANGUAGE plpgsql;
@@ -174,7 +182,7 @@ DECLARE t text;
 BEGIN
   FOREACH t IN ARRAY ARRAY['users','courses','cohorts','students','class_sessions','attendance','assessments',
     'results','requirement_logs','settings','announcements','applications','internships','internship_logs',
-    'care_requests','care_notes','audit_log','notification_log','matric_counters','password_resets','reset_requests']
+    'care_requests','care_notes','audit_log','notification_log','matric_counters','password_resets','reset_requests','login_attempts']
   LOOP EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t); END LOOP;
 END $$;
 

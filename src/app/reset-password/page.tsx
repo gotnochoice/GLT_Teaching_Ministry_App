@@ -24,7 +24,7 @@ export default async function ResetPasswordPage({ searchParams }: { searchParams
             <CardDescription>{valid ? "Pick a password you have not used elsewhere." : "Reset links work once and expire after a while."}</CardDescription>
           </CardHeader>
           <CardContent>
-            {valid ? <ResetForm token={token!} /> : <Link href="/forgot-password"><Button className="w-full">Ask for a new link</Button></Link>}
+            {valid ? <ResetForm token={token!} /> : <Button asChild className="w-full"><Link href="/forgot-password">Ask for a new link</Link></Button>}
           </CardContent>
         </Card>
       </div>

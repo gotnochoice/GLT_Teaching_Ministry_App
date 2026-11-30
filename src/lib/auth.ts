@@ -1,9 +1,32 @@
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
-import { eq, or } from "drizzle-orm";
+import { and, eq, gt, lt, or, sql } from "drizzle-orm";
+import { randomUUID } from "crypto";
 import bcrypt from "bcryptjs";
 import { db } from "./db";
-import { users } from "./schema";
+import { loginAttempts, users } from "./schema";
+
+const WINDOW_MINUTES = 15;
+const MAX_PER_ACCOUNT = 5; // wrong passwords for one email/phone in the window
+const MAX_PER_IP = 30; // wrong passwords from one network address in the window
+// Compared against when no account matches, so a wrong email takes as long as a wrong password.
+const DUMMY_HASH = "$2b$10$CwTycUXWue0Thq9StjUM0uJ8.3H0QNGYNdqR3Qr0A3C3xWZcSZpWa";
+
+async function tooManyAttempts(identifier: string, ip: string | null) {
+  const since = sql`now() - make_interval(mins => ${WINDOW_MINUTES})`;
+  const [{ mine }] = await db.select({ mine: sql<number>`count(*)::int` }).from(loginAttempts)
+    .where(and(eq(loginAttempts.identifier, identifier), gt(loginAttempts.createdAt, since)));
+  if (mine >= MAX_PER_ACCOUNT) return true;
+  if (!ip) return false;
+  const [{ fromIp }] = await db.select({ fromIp: sql<number>`count(*)::int` }).from(loginAttempts)
+    .where(and(eq(loginAttempts.ip, ip), gt(loginAttempts.createdAt, since)));
+  return fromIp >= MAX_PER_IP;
+}
+
+async function recordFailure(identifier: string, ip: string | null) {
+  await db.insert(loginAttempts).values({ id: randomUUID(), identifier, ip });
+  if (Math.random() < 0.05) await db.delete(loginAttempts).where(lt(loginAttempts.createdAt, sql`now() - interval '1 day'`));
+}
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   trustHost: true,
@@ -15,17 +38,24 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         email: { label: "Email or phone", type: "text" },
         password: { label: "Password", type: "password" },
       },
-      async authorize(credentials) {
+      async authorize(credentials, request) {
         if (!credentials?.email || !credentials?.password) return null;
-        const raw = String(credentials.email).trim();
+        const raw = String(credentials.email).trim().slice(0, 200);
         const phone = raw.replace(/[\s\-().]/g, "");
+        const identifier = raw.toLowerCase();
+        const ip = request?.headers?.get("x-forwarded-for")?.split(",")[0]?.trim() || null;
+        // Too many wrong passwords recently: refuse without even checking (the form shows the usual message).
+        if (await tooManyAttempts(identifier, ip)) return null;
         const [user] = await db
           .select()
           .from(users)
-          .where(or(eq(users.email, raw.toLowerCase()), eq(users.phone, phone)));
-        if (!user?.passwordHash) return null;
-        const ok = await bcrypt.compare(String(credentials.password), user.passwordHash);
-        if (!ok) return null;
+          .where(or(eq(users.email, identifier), eq(users.phone, phone)));
+        const ok = await bcrypt.compare(String(credentials.password).slice(0, 200), user?.passwordHash ?? DUMMY_HASH);
+        if (!user?.passwordHash || !ok) {
+          await recordFailure(identifier, ip);
+          return null;
+        }
+        await db.delete(loginAttempts).where(eq(loginAttempts.identifier, identifier));
         return { id: user.id, email: user.email, name: user.name, role: user.role };
       },
     }),

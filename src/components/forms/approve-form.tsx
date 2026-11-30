@@ -30,7 +30,7 @@ export function ApproveForm({ id, cohorts }: { id: string; cohorts: { id: string
   return (
     <form action={action} className="flex flex-wrap items-center gap-2">
       <input type="hidden" name="id" value={id} />
-      <select name="cohortId" className="h-9 rounded-md border border-gray-300 bg-white px-2 text-sm">
+      <select name="cohortId" className="h-10 field px-2 text-sm">
         <option value="">No cohort yet</option>
         {cohorts.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
       </select>

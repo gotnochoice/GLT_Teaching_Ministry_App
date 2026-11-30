@@ -5,12 +5,13 @@ import { listStudents } from "@/lib/queries";
 import { createUser, updateStudent } from "@/lib/actions/admin";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PageHeader, StatusBadge } from "@/components/ui/misc";
 import { WaLink } from "@/components/ui/wa-link";
 
-const sel = "h-9 rounded-md border border-gray-300 bg-white px-2 text-sm";
+const sel = "h-10 field px-2 text-sm";
 
 export default async function AdminStudents({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   await requireRole("ADMIN");
@@ -21,7 +22,7 @@ export default async function AdminStudents({ searchParams }: { searchParams: Pr
   const allCohorts = await db.select().from(cohorts);
   return (
     <>
-      <PageHeader title="Students" description="Enrol students and manage their class, cohort and status. Graduated students are handled on the Graduation page." action={<a href="#add" className="inline-flex h-9 items-center rounded-md bg-brand px-3 text-sm font-medium text-white lg:hidden">+ Add</a>} />
+      <PageHeader title="Students" description="Enrol students and manage their class, cohort and status. Graduated students are handled on the Graduation page." action={<a href="#add" className="btn-primary inline-flex h-10 items-center rounded-[0.625rem] px-3 text-sm font-medium lg:hidden">+ Add</a>} />
       <div className="flex flex-col">
       <Card id="add" className="order-3 mt-8 scroll-mt-20 lg:order-1 lg:mt-0 mb-8">
         <CardHeader><CardTitle className="text-base">Enrol a student</CardTitle></CardHeader>
@@ -31,7 +32,7 @@ export default async function AdminStudents({ searchParams }: { searchParams: Pr
             <div className="space-y-1.5"><Label>Full name</Label><Input name="name" required /></div>
             <div className="space-y-1.5"><Label>Email</Label><Input name="email" type="email" required /></div>
             <div className="space-y-1.5"><Label>Phone (optional)</Label><Input name="phone" /></div>
-            <div className="space-y-1.5"><Label>Temporary password (min 8)</Label><Input name="password" minLength={8} required /></div>
+            <div className="space-y-1.5"><Label htmlFor="new-password">Temporary password (8 to 72 characters)</Label><PasswordInput id="new-password" name="password" autoComplete="new-password" minLength={8} maxLength={72} required /></div>
             <div className="space-y-1.5"><Label>Cohort</Label><select name="cohortId" className={`${sel} w-full h-10`}><option value="">— none —</option>{allCohorts.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
             <div className="flex items-end"><Button type="submit">Enrol student</Button></div>
           </form>
