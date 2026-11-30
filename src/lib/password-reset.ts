@@ -31,3 +31,15 @@ export async function findValidReset(token: string | undefined | null) {
 export function resetUrl(token: string) {
   return `${process.env.NEXT_PUBLIC_SITE_URL ?? ""}/reset-password?token=${encodeURIComponent(token)}`;
 }
+
+/**
+ * Marks the token used and returns its row in one statement, so two clicks on the same link at the same
+ * moment can't both change the password. Returns null if the link is expired or already used.
+ */
+export async function claimReset(token: string | undefined | null) {
+  if (!token || token.length < 20 || token.length > 200) return null;
+  const [row] = await db.update(passwordResets).set({ usedAt: new Date().toISOString() })
+    .where(and(eq(passwordResets.tokenHash, hashToken(token)), isNull(passwordResets.usedAt), gt(passwordResets.expiresAt, new Date().toISOString())))
+    .returning();
+  return row ?? null;
+}

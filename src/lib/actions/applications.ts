@@ -65,13 +65,26 @@ export async function approveApplication(_prev: ApproveState, formData: FormData
 
   const password = tempPassword();
   const userId = randomUUID();
-  await db.insert(users).values({
-    id: userId, name: app.name, email: app.email, phone: app.phone, role: "STUDENT",
-    passwordHash: await bcrypt.hash(password, 10), mustChangePassword: true,
-  });
-  const matricNo = await nextMatricNo();
-  await db.insert(students).values({ id: randomUUID(), userId, cohortId, currentClass: 1, enrolledAt: todayISO(), matricNo });
-  await db.update(applications).set({ status: "approved", reviewedBy: admin.id, reviewedAt: new Date().toISOString(), userId }).where(eq(applications.id, id));
+  const passwordHash = await bcrypt.hash(password, 10);
+  // One transaction: the account, the student record and the approval all happen, or none of them do
+  // (no half-made accounts, no lost matric numbers, and a double click cannot approve twice).
+  let matricNo: string;
+  try {
+    matricNo = await db.transaction(async (tx) => {
+      const claimed = await tx.update(applications)
+        .set({ status: "approved", reviewedBy: admin.id, reviewedAt: new Date().toISOString(), userId })
+        .where(and(eq(applications.id, id), eq(applications.status, "pending"))).returning({ id: applications.id });
+      if (!claimed.length) throw new Error("already-handled");
+      await tx.insert(users).values({
+        id: userId, name: app.name, email: app.email, phone: app.phone, role: "STUDENT", passwordHash, mustChangePassword: true,
+      });
+      const no = await nextMatricNo(new Date(), tx);
+      await tx.insert(students).values({ id: randomUUID(), userId, cohortId, currentClass: 1, enrolledAt: todayISO(), matricNo: no });
+      return no;
+    });
+  } catch (e) {
+    return { error: e instanceof Error && e.message === "already-handled" ? "This request was already handled." : "Could not create the account. Nothing was saved; please try again." };
+  }
   await audit(admin, "application.approved", "application", id, { name: app.name, cohortId, matricNo });
 
   const site = process.env.NEXT_PUBLIC_SITE_URL ?? "";
