@@ -1,4 +1,4 @@
--- GLT Life Foundation Bible School: database schema.
+-- GLT Ife Foundation Bible School: database schema.
 -- Paste into Supabase -> SQL Editor -> Run. Safe to run again (it only adds what is missing).
 CREATE TABLE IF NOT EXISTS users (
   id text PRIMARY KEY, name text NOT NULL, email text UNIQUE, phone text,

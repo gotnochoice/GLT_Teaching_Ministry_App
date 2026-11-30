@@ -14,6 +14,7 @@ export function ApproveForm({ id, cohorts }: { id: string; cohorts: { id: string
     return (
       <div className="rounded-md bg-green-50 p-3 text-sm">
         <p className="font-semibold text-green-800">Account created for {state.email}</p>
+        {state.phoneNote && <p className="mb-1 rounded bg-yellow-50 px-2 py-1 text-xs text-yellow-800">{state.phoneNote}</p>}
         <p>Matric number: <code className="rounded bg-white px-1.5 py-0.5 font-mono">{state.matricNo}</code></p>
         <p>Temporary password: <code className="rounded bg-white px-1.5 py-0.5 font-mono">{state.password}</code></p>
         <p className="mt-1 text-xs text-gray-600">

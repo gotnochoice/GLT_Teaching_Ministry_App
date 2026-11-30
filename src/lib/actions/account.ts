@@ -1,13 +1,13 @@
 "use server";
-import { and, eq, ne } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import { db } from "../db";
 import { users } from "../schema";
 import { getUser } from "../session";
 import { audit } from "../audit";
-import { signIn } from "../auth";
+import { phoneInUse } from "../phone-use";
 
-export type AccountState = { ok?: boolean; error?: string };
+export type AccountState = { ok?: boolean; error?: string; identifier?: string };
 
 export async function changePassword(_prev: AccountState, formData: FormData): Promise<AccountState> {
   const user = await getUser();
@@ -24,13 +24,10 @@ export async function changePassword(_prev: AccountState, formData: FormData): P
   // passwordChangedAt signs out every other device that was logged in with the old password.
   await db.update(users).set({ passwordHash: await bcrypt.hash(next, 10), mustChangePassword: false, passwordChangedAt: new Date().toISOString() }).where(eq(users.id, user.id));
   await audit(user, "password.changed", "user", user.id);
-  // ...and this device gets a fresh session so the person stays signed in here.
-  try {
-    await signIn("credentials", { email: u.email ?? u.phone ?? "", password: next, redirect: false });
-  } catch {
-    return { ok: true, error: "Password changed. Please sign in again with your new password." };
-  }
-  return { ok: true };
+  // This device must get a fresh session, but NOT from here: setting a cookie inside a server action makes the page
+  // redraw while it still holds the old (now invalid) cookie, which signs the person out. The form signs them back in
+  // from the browser instead, using this identifier and the new password they just typed.
+  return { ok: true, identifier: u.email ?? u.phone ?? "" };
 }
 
 export async function savePreferences(formData: FormData) {
@@ -38,9 +35,6 @@ export async function savePreferences(formData: FormData) {
   if (!user) return;
   const phone = String(formData.get("phone") ?? "").replace(/[\s\-().]/g, "").slice(0, 20) || null;
   // Phone numbers sign people in, so two accounts must never share one.
-  if (phone) {
-    const [taken] = await db.select({ id: users.id }).from(users).where(and(eq(users.phone, phone), ne(users.id, user.id)));
-    if (taken || phone.includes("@")) return;
-  }
+  if (phone && (phone.includes("@") || (await phoneInUse(phone, user.id)))) return;
   await db.update(users).set({ notifyEmail: formData.get("notifyEmail") === "on", phone }).where(eq(users.id, user.id));
 }

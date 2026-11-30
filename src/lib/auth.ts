@@ -45,17 +45,20 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const identifier = raw.toLowerCase();
         const ip = request?.headers?.get("x-forwarded-for")?.split(",")[0]?.trim() || null;
         // Too many wrong passwords recently: refuse without even checking (the form shows the usual message).
-        if (await tooManyAttempts(identifier, ip)) return null;
+        // If the rate-limit table is missing or unreachable (for example the SQL for it has not been run yet), sign-in must
+        // still work: log the problem and carry on rather than locking everyone out.
+        const limited = await tooManyAttempts(identifier, ip).catch((e) => { console.error("login rate limit check failed (is the login_attempts table created?)", e); return false; });
+        if (limited) return null;
         const [user] = await db
           .select()
           .from(users)
           .where(or(eq(users.email, identifier), eq(users.phone, phone)));
         const ok = await bcrypt.compare(String(credentials.password).slice(0, 200), user?.passwordHash ?? DUMMY_HASH);
         if (!user?.passwordHash || !ok) {
-          await recordFailure(identifier, ip);
+          await recordFailure(identifier, ip).catch((e) => console.error("could not record failed login", e));
           return null;
         }
-        await db.delete(loginAttempts).where(eq(loginAttempts.identifier, identifier));
+        await db.delete(loginAttempts).where(eq(loginAttempts.identifier, identifier)).catch(() => {});
         return { id: user.id, email: user.email, name: user.name, role: user.role };
       },
     }),

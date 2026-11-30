@@ -1,4 +1,4 @@
-# GLT Life Foundation Bible School Portal
+# GLT Ife Foundation Bible School Portal
 
 A school portal for GLT Church (God's Love Tabernacle International Church) discipleship classes, built on the same stack and layout as Masy Academy
 (Next.js 16, Tailwind 4, NextAuth, Drizzle + Postgres), branded to match glt.church: green `#238021`, mint `#B8E5A5`, ink `#0E1510`, cream `#F6F5F0`, Sora typeface, gradient buttons. It shares its design system with GLT Ife Records; colours are tokens in `src/app/globals.css`.
