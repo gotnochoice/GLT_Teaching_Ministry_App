@@ -11,6 +11,7 @@ import { audit } from "../audit";
 import { studentName } from "../queries";
 import { todayISO } from "../utils";
 import { nextMatricNo } from "../matric";
+import { phoneInUse } from "../phone-use";
 import { isWhatsAppGroupLink, toE164 } from "../phone";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -26,6 +27,7 @@ export async function createUser(formData: FormData) {
   const [dupe] = await db.select({ id: users.id }).from(users).where(eq(users.email, email));
   if (dupe) return;
   const id = randomUUID();
+  if (await phoneInUse(str(formData, "phone").replace(/[\s\-().]/g, ""))) return; // a phone number belongs to one account
   const passwordHash = await bcrypt.hash(password, 10);
   const matricNo = await db.transaction(async (tx) => {
     await tx.insert(users).values({

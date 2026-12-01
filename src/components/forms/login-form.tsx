@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 
-const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME ?? "GLT Life Foundation Bible School";
+const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME ?? "GLT Ife Foundation Bible School";
 
 export function LoginForm({ expired }: { expired: boolean }) {
   const [email, setEmail] = useState("");
